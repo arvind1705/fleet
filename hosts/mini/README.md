@@ -2,7 +2,7 @@
 
 Headless Mac (Apple M-series, 24 GB, SSD) on Wi-Fi at `192.168.0.146` (DHCP reservation) and `100.85.3.99` on the tailnet (`aravinds-mini`). Real short username `aravind-mac-mini` (home `/Users/aravind-mac-mini`), with the login alias `aravind`.
 
-Runs: 9router (`stacks/9router`), T3 Code, Rex, coding agents, and the pl-ai-infra dev stack (`make up` in those repos; not managed by fleet).
+Runs: T3 Code, Rex, coding agents, and the pl-ai-infra dev stack (`make up` in those repos; not managed by fleet).
 
 ## What starts after a reboot
 
@@ -12,8 +12,8 @@ Runs: 9router (`stacks/9router`), T3 Code, Rex, coding agents, and the pl-ai-inf
 | Login | Logs in automatically | Auto-login as `aravind-mac-mini` (needs FileVault off) |
 | Apps at login | OrbStack, Tailscale, Rex, EasyCLIProxyAPI | Each app's "start at login" setting |
 | launchd agents | `local.fleet.agent`, `local.t3code.autostart` | `~/Library/LaunchAgents` |
-| Containers | 9router and the `ai-infra-*` stack | OrbStack starts Docker; `restart: unless-stopped` |
-| Tailnet ports | 9108 (agent), 20128 (9router), 3773 (T3 Code, for the edge proxy), T3 Code over HTTPS | `tailscale serve`, persisted by Tailscale |
+| Containers | The `ai-infra-*` stack | Started from the pl-ai-infra repos |
+| Tailnet ports | 9108 (agent), 3773 (T3 Code, for the edge proxy), T3 Code over HTTPS | `tailscale serve`, persisted by Tailscale |
 
 The pl-ai-infra agent and MCP host processes do not restart on their own: rerun `make up` after a reboot.
 

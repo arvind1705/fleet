@@ -33,9 +33,6 @@ echo "==> Configuring Docker Compose Stacks (LAN IP: $LAN_IP)..."
 
 # 1. Create persistent host data directories
 echo "==> Ensuring host data directories exist..."
-mkdir -p "$HOME/data/9router"
-chmod 700 "$HOME/data/9router"
-
 # Media storage dirs
 MEDIA_ROOT="${MEDIA_ROOT:-$HOME/data/media}"
 mkdir -p \
@@ -45,9 +42,6 @@ mkdir -p \
   "$MEDIA_ROOT/library/movies" \
   "$MEDIA_ROOT/library/tv" \
   "$MEDIA_ROOT/library/incomplete"
-
-echo "==> Provisioning missing stack environment files..."
-python3 "$STACKS_DIR/provision-env.py" "$STACKS_DIR" "$LAN_IP"
 
 # 7. Initialize media-server .env
 if [[ ! -e "$STACKS_DIR/media-server/.env" && ! -L "$STACKS_DIR/media-server/.env" ]]; then

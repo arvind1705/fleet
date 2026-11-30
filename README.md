@@ -5,11 +5,11 @@ Configuration and tooling for the home machines, managed from the MacBook Air. P
 | Machine | Hardware | Role | Runs |
 | --- | --- | --- | --- |
 | **devbox** (Linux, `ssh devbox`) | 2 cores / 4 threads, 8 GB, 1 TB HDD | Always-on edge and storage | Caddy, tailnet DNS, mDNS, fleet portal, media stack (Jellyfin, qBittorrent) |
-| **mini** (macOS, `ssh macmini`) | Apple M-series, 24 GB, SSD | Compute | 9router, T3 Code, coding agents |
+| **mini** (macOS, `ssh macmini`) | Apple M-series, 24 GB, SSD | Compute | T3 Code, coding agents |
 
 Rule of thumb: anything CPU- or memory-heavy goes on the mini; devbox keeps light, always-on, disk-bound jobs.
 
-The dev stack (Postgres, Redis, Cube, Langfuse, Dgraph) is not part of the fleet: it runs from the pl-ai-infra repos (`make up`), bound to loopback, on whichever Mac runs it. Dev `.env` files use 9router at `http://localhost:20128` on the mini.
+The dev stack (Postgres, Redis, Cube, Langfuse, Dgraph) is not part of the fleet: it runs from the pl-ai-infra repos (`make up`), bound to loopback, on whichever Mac runs it.
 
 `inventory.json` is the single source of truth: nodes, which stacks each runs, and every service with its node, name and health check. The edge config, the portal and the agents are all generated from or read it.
 
@@ -22,7 +22,6 @@ All names resolve to devbox, which proxies each one to the machine that runs it 
 | Portal | `http://fleet.home.arpa` | `http://fleet.local`, `http://devbox.local` |
 | Jellyfin | `http://jellyfin.home.arpa` | `http://jellyfin.local` |
 | qBittorrent | `http://qbittorrent.home.arpa` | `http://qbittorrent.local` |
-| 9router | `http://9router.home.arpa` | `http://9router.local` |
 | T3 Code | `http://t3.home.arpa` | `http://t3.local` |
 
 `mini.home.arpa` and `devbox.home.arpa` point straight at each machine's tailnet IP.

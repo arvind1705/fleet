@@ -32,7 +32,7 @@
     },
     "mini": {
       "title": "Mac mini",
-      "role": "Compute, 9router, agents",
+      "role": "Compute, agents",
       "os": "macos",
       "lan_ip": "192.168.0.146",
       "tailscale_ip": "100.85.3.99",
@@ -40,9 +40,7 @@
       "ssh": "macmini",
       "fleet_dir": "/Users/aravind-mac-mini/dev/fleet",
       "agent_port": 9108,
-      "stacks": [
-        "9router"
-      ],
+      "stacks": [],
       "controls": []
     }
   },
@@ -72,19 +70,6 @@
         "qbittorrent"
       ],
       "stack": "media-server"
-    },
-    {
-      "id": "9router",
-      "name": "9router",
-      "desc": "LLM gateway",
-      "node": "mini",
-      "name_host": "9router",
-      "upstream": "127.0.0.1:20128",
-      "health": "/api/health",
-      "containers": [
-        "9router"
-      ],
-      "stack": "9router"
     },
     {
       "id": "easycliproxy",
