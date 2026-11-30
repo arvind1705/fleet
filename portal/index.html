@@ -152,7 +152,7 @@ footer code { font-family: var(--mono); color: var(--text-secondary); }
 </div>
 
 <script>
-const POLL_MS = 3000;
+const POLL_MS = 10000;
 const state = { inv: null, nodes: {}, fails: {}, busy: {} };
 const usesLocal = location.hostname.endsWith('.local');
 
@@ -170,12 +170,14 @@ const uptime = (s) => {
   return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`;
 };
 const level = (p) => (p >= 90 ? 'crit' : p >= 75 ? 'hot' : '');
+const slowStale = (d) => !d || !d.slow_sampled_at || Date.now() / 1000 - d.slow_sampled_at > 45;
+const detailsStale = (d) => !d || !d.details_sampled_at || Date.now() / 1000 - d.details_sampled_at > 90;
 const serviceHost = (s) => `${s.name_host}.${usesLocal ? 'local' : state.inv.domain}`;
 
-function meter(label, pct, detail) {
+function meter(label, pct, detail, warn = true) {
   const p = Math.max(0, Math.min(100, pct || 0));
   return `<div class="meter"><div class="meter-top"><span>${label}</span><span><b>${p.toFixed(0)}%</b> ${detail || ''}</span></div>
-    <div class="bar"><i class="${level(p)}" style="width:${p}%"></i></div></div>`;
+    <div class="bar"><i class="${warn ? level(p) : ''}" style="width:${p}%"></i></div></div>`;
 }
 
 function nodeCard(id) {
@@ -187,42 +189,55 @@ function nodeCard(id) {
   if (d) {
     const c = d.cpu, m = d.memory, k = d.disk;
     const cores = (c.per_cpu || []).map((v) => `<i style="height:${Math.max(2, v)}%" title="${v}%"></i>`).join('');
-    body += meter(`CPU · ${c.physical_cores}c/${c.threads}t`, c.percent, '') + `<div class="cores">${cores}</div>`;
-    body += meter('Memory', m.percent, `${bytes(m.used)} / ${bytes(m.total)}`);
-    if (m.swap_total) body += meter('Swap', m.swap_percent, `${bytes(m.swap_used)} / ${bytes(m.swap_total)}`);
+    body += meter(`CPU · ${c.physical_cores}c/${c.threads}t`, c.percent, '');
+    body += meter(d.os === 'macos' ? 'Memory used · estimate' : 'Memory used', m.percent, `${bytes(m.used)} / ${bytes(m.total)}`, false);
+    const pressure = detailsStale(d) ? null : m.pressure;
+    const pressureText = !pressure ? 'Pressure unavailable' : pressure.kind === 'mac_free'
+      ? `macOS memory pressure: ${pressure.percent}% free`
+      : `Memory stalls: ${pressure.percent.toFixed(2)}% over 10s`;
+    body += `<div class="node-sub" title="macOS reports a pressure-based free percentage. Linux reports time tasks stalled waiting for memory over the last 10 seconds.">${pressureText}</div>`;
     body += meter('Disk', k.percent, `${bytes(k.used)} / ${bytes(k.total)}`);
-    body += `<div class="stats">
-      <div class="stat"><span>Load</span><b>${(c.load || []).map((x) => x.toFixed(2)).join(' ')}</b></div>
+    body += `<details data-key="metrics"><summary>More metrics</summary>
+      <div class="node-sub">Cache: ${bytes(m.cached)}${m.compressed != null ? ` · Compressed: ${bytes(m.compressed)}` : ''} · Swap: ${bytes(m.swap_used)}${m.swap_total ? ` / ${bytes(m.swap_total)}` : ''}</div>
+      <div class="node-sub">${d.os === 'macos' ? 'File-backed memory; may include memory in use.' : 'Linux cache includes reclaimable slab; available memory is used to calculate usage.'}</div>
+      <div class="cores" title="CPU usage per logical processor">${cores}</div>
+      <div class="stats">
+      <div class="stat" title="Average runnable and uninterruptible tasks over 1, 5 and 15 minutes"><span>Load · 1/5/15m</span><b>${(c.load || []).map((x) => x.toFixed(2)).join(' ')}</b></div>
       <div class="stat"><span>${c.temp != null ? 'Temp' : 'Uptime'}</span><b>${c.temp != null ? c.temp.toFixed(0) + '°C' : uptime(d.uptime_seconds)}</b></div>
       <div class="stat"><span>Net ↓</span><b>${rate(d.network.rx_rate)}</b></div>
       <div class="stat"><span>Net ↑</span><b>${rate(d.network.tx_rate)}</b></div>
-    </div>`;
+      </div></details>`;
     for (const stack of meta.controls || []) {
-      const st = (d.stacks || {})[stack] || 'unknown';
+      const st = offline || slowStale(d) ? 'unknown' : (d.stacks || {})[stack] || 'unknown';
       const running = st === 'running' || st === 'partial';
-      const busy = state.busy[`${id}/${stack}`] || st === 'starting' || st === 'stopping';
+      const busy = offline || slowStale(d) || state.busy[`${id}/${stack}`] || st === 'starting' || st === 'stopping';
       const dot = st === 'running' ? 'up' : st === 'partial' ? 'warn' : 'stopped';
       body += `<div class="control"><span class="label"><span class="dot ${dot}"></span>${esc(stack)} · ${esc(st)}</span>
         <button ${busy ? 'disabled' : ''} onclick="stackAction('${id}','${stack}','${running ? 'stop' : 'start'}')">${busy ? 'Working…' : running ? 'Stop' : 'Start'}</button></div>`;
     }
     const running = (d.containers || []).filter((x) => x.state === 'running');
-    if (d.docker) {
-      body += `<details><summary>Containers · ${running.length} running${d.containers.length > running.length ? `, ${d.containers.length - running.length} stopped` : ''}</summary><table>${
-        d.containers.map((x) => `<tr><td title="${esc(x.image)}">${esc(x.name)}</td><td class="r">${x.resources ? esc(x.resources.cpu) + ' · ' + esc(x.resources.mem) : ''}</td><td class="r">${esc(x.state)}</td></tr>`).join('')
-      }</table></details>`;
-    }
-    body += `<details><summary>Top processes</summary><table>${
-      (d.top_processes || []).map((p) => `<tr><td>${esc(p.name)}</td><td class="r">${p.cpu.toFixed(1)}%</td><td class="r">${bytes(p.mem)}</td></tr>`).join('')
-    }</table></details>`;
+    const stopped = (d.containers || []).filter((x) => x.state !== 'running');
+    const rows = (items) => items.map((x) => `<tr><td title="${esc(x.image)}">${esc(x.name)}</td><td class="r">${x.resources ? esc(x.resources.cpu) + ' · ' + esc(x.resources.mem) : ''}</td><td class="r">${esc(x.state)}</td></tr>`).join('');
+    if (slowStale(d)) body += `<div class="node-sub">Container data unavailable or stale</div>`;
+    else if (d.docker) {
+      body += `<details data-key="containers"><summary>Containers · ${running.length} running, ${stopped.length} stopped</summary>
+        ${running.length ? `<table>${rows(running)}</table>` : '<div class="node-sub">No running containers</div>'}
+        ${stopped.length ? `<details data-key="stopped"><summary>Stopped · ${stopped.length}</summary><table>${rows(stopped)}</table></details>` : ''}</details>`;
+    } else body += `<div class="node-sub">Docker unavailable or checking</div>`;
+    const processes = detailsStale(d) ? null : d.processes;
+    const processRows = (items) => (items || []).map((p) => `<tr><td title="${esc(p.name)}">${esc(p.name)}</td><td class="r">${p.cpu.toFixed(1)}% CPU</td><td class="r">${bytes(p.mem)} RSS</td></tr>`).join('');
+    body += `<details data-key="processes"><summary>Top processes</summary>
+      ${processes ? `<div class="node-sub">By CPU</div><table>${processRows(processes.cpu)}</table><div class="node-sub">By resident memory</div><table>${processRows(processes.memory)}</table><div class="node-sub">RSS can include memory shared between processes.</div>` : '<div class="node-sub">Checking…</div>'}</details>`;
+    body += `<div class="node-sub">Agent sample: ${d.timestamp ? new Date(d.timestamp * 1000).toLocaleTimeString() : 'unknown'} · Service and container checks: ${d.slow_sampled_at ? new Date(d.slow_sampled_at * 1000).toLocaleTimeString() : 'checking'} · Process and pressure details: ${d.details_sampled_at ? new Date(d.details_sampled_at * 1000).toLocaleTimeString() : 'checking'}</div>`;
   } else {
     body = `<div class="node-sub">Waiting for the agent…</div>`;
   }
-  return `<article class="node">
+  return `<article class="node" data-node="${esc(id)}">
     <div class="node-head"><div>
       <div class="node-title"><span class="dot ${offline ? 'down' : 'up'}"></span>${esc(meta.title)}</div>
       <div class="node-role">${esc(meta.role)}</div>
       <div class="node-sub">${sub}</div>
-    </div><span class="badge ${offline ? 'offline' : ''}">${offline ? 'offline' : 'up ' + uptime(d && d.uptime_seconds)}</span></div>
+    </div><span class="badge ${offline ? 'offline' : ''}">${offline ? (d ? 'offline · stale' : 'checking') : 'up ' + uptime(d && d.uptime_seconds)}</span></div>
     ${body}</article>`;
 }
 
@@ -230,11 +245,12 @@ function serviceCard(s) {
   const node = state.nodes[s.node];
   const nodeDown = !node || state.fails[s.node] >= 2;
   const h = node && node.services ? node.services[s.id] : null;
-  let status = nodeDown ? 'unknown' : h ? h.status : 'unknown';
+  let status = nodeDown || slowStale(node) ? 'unknown' : h ? h.status : 'unknown';
   if (status === 'down' && s.optional) status = 'stopped';
-  const label = { up: h && h.ms != null ? `${h.ms} ms` : 'up', down: 'down', stopped: 'stopped', unknown: nodeDown ? 'node offline' : 'checking' }[status];
+  if (s.monitor === false) status = 'unknown';
+  const label = s.monitor === false ? 'not monitored' : { up: h && h.ms != null ? `${h.ms} ms` : 'up', down: 'down', stopped: 'stopped', unknown: nodeDown ? 'node offline' : slowStale(node) ? 'check stale' : 'checking' }[status];
   const host = s.name_host ? serviceHost(s) : '';
-  const res = h && h.resources ? ` · ${esc(h.resources.cpu)} · ${esc(h.resources.mem)}` : '';
+  const res = !nodeDown && !slowStale(node) && h && h.resources ? ` · ${esc(h.resources.cpu)} · ${esc(h.resources.mem)}` : '';
   const usage = !nodeDown && status === 'up' ? h.usage : null;
   const usageLine = usage ? `<div class="svc-desc">Upstream attempts · ${usage.success.toLocaleString()} successful · ${usage.failed.toLocaleString()} failed</div>` : '';
   const content = `
@@ -250,19 +266,24 @@ function serviceCard(s) {
 function render() {
   const inv = state.inv;
   const ids = Object.keys(inv.nodes);
+  const open = new Set([...document.querySelectorAll('#nodes details[open]')].map((el) => `${el.closest('.node').dataset.node}/${el.dataset.key}`));
   document.getElementById('nodes').innerHTML = ids.map(nodeCard).join('');
+  document.querySelectorAll('#nodes details').forEach((el) => { el.open = open.has(`${el.closest('.node').dataset.node}/${el.dataset.key}`); });
   document.getElementById('services').innerHTML = inv.services.map(serviceCard).join('');
   const online = ids.filter((id) => state.nodes[id] && !(state.fails[id] >= 2)).length;
-  let up = 0, down = 0;
-  for (const s of inv.services) {
-    const h = state.nodes[s.node] && state.nodes[s.node].services ? state.nodes[s.node].services[s.id] : null;
-    if (h && h.status === 'up') up++;
-    else if (h && h.status === 'down' && !s.optional) down++;
+  const counts = {up: 0, down: 0, stopped: 0, unknown: 0};
+  const monitored = inv.services.filter((s) => s.monitor !== false);
+  for (const s of monitored) {
+    const node = state.nodes[s.node];
+    const h = node && node.services && node.services[s.id];
+    let status = !node || state.fails[s.node] >= 2 || slowStale(node) || !h ? 'unknown' : h.status;
+    if (status === 'down' && s.optional) status = 'stopped';
+    counts[status in counts ? status : 'unknown']++;
   }
+  const serviceDot = counts.down ? 'down' : counts.unknown || counts.stopped ? 'warn' : 'up';
   document.getElementById('summary').innerHTML =
     `<span class="pill"><span class="dot ${online === ids.length ? 'up' : 'down'}"></span>${online}/${ids.length} machines</span>` +
-    `<span class="pill"><span class="dot ${down ? 'down' : 'up'}"></span>${up}/${inv.services.length} services up</span>` +
-    `<span class="pill">${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>`;
+    `<span class="pill"><span class="dot ${serviceDot}"></span>${counts.up}/${monitored.length} monitored up${counts.down ? ` · ${counts.down} down` : ''}${counts.stopped ? ` · ${counts.stopped} stopped` : ''}${counts.unknown ? ` · ${counts.unknown} unknown` : ''}</span>`;
 }
 
 async function poll(id) {

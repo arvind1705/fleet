@@ -125,7 +125,7 @@ class Collector:
         self.cores, self.threads = self._cores()
         self.cache = None
         self.cache_time = 0.0
-        self.slow = {"services": {}, "containers": [], "stats": {}, "tailscale": None}
+        self.slow = {"services": {}, "containers": None, "stats": {}, "tailscale": None, "processes": None, "sampled_at": None}
         self.transitions = {}
         threading.Thread(target=self._slow_loop, daemon=True).start()
 
@@ -219,6 +219,8 @@ class Collector:
             # Matches Activity Monitor's "Memory Used": app + wired + compressed.
             app = v.get("Anonymous pages", 0) - v.get("Pages purgeable", 0)
             used = (app + v.get("Pages wired down", 0) + v.get("Pages occupied by compressor", 0)) * page
+            cached = v.get("File-backed pages", 0) * page
+            compressed = v.get("Pages occupied by compressor", 0) * page
             swap = run(["sysctl", "-n", "vm.swapusage"])[1]
 
             def mb(key):
@@ -233,11 +235,14 @@ class Collector:
                     info[k] = int(val.split()[0]) * 1024
             total = info.get("MemTotal", 0)
             used = total - info.get("MemAvailable", 0)
+            cached = info.get("Cached", 0) + info.get("SReclaimable", 0)
+            compressed = None
             swap_total = info.get("SwapTotal", 0)
             swap_used = swap_total - info.get("SwapFree", 0)
         pct = lambda a, b: round(100.0 * a / b, 1) if b else 0.0
         return {"total": total, "used": used, "percent": pct(used, total),
-                "swap_total": swap_total, "swap_used": swap_used, "swap_percent": pct(swap_used, swap_total)}
+                "swap_total": swap_total, "swap_used": swap_used, "swap_percent": pct(swap_used, swap_total),
+                "cached": cached, "compressed": compressed}
 
     def _disk(self):
         mount = "/System/Volumes/Data" if IS_MAC else "/"
@@ -302,9 +307,12 @@ class Collector:
             return int(float(f.read().split()[0]))
 
     def _processes(self):
-        args = ["ps", "-Ao", "pcpu=,rss=,comm=", "-r"] if IS_MAC else ["ps", "-eo", "pcpu=,rss=,comm=", "--sort=-pcpu"]
+        args = ["ps", "-Ao", "pcpu=,rss=,comm="] if IS_MAC else ["ps", "-eo", "pcpu=,rss=,comm="]
+        code, out = run(args)
+        if code:
+            return None
         rows = []
-        for line in run(args)[1].splitlines():
+        for line in out.splitlines():
             parts = line.split(None, 2)
             if len(parts) < 3:
                 continue
@@ -313,9 +321,20 @@ class Collector:
                              "cpu": float(parts[0]), "mem": int(parts[1]) * 1024})
             except ValueError:
                 continue
-            if len(rows) >= 6:
-                break
-        return rows
+        return {"cpu": sorted(rows, key=lambda p: p["cpu"], reverse=True)[:6],
+                "memory": sorted(rows, key=lambda p: p["mem"], reverse=True)[:6]}
+
+    def _memory_pressure(self):
+        if IS_MAC:
+            code, out = run(["memory_pressure"], timeout=5)
+            match = re.search(r"System-wide memory free percentage:\s*(\d+)%", out)
+            return {"kind": "mac_free", "percent": int(match.group(1))} if code == 0 and match else None
+        try:
+            with open("/proc/pressure/memory") as f:
+                match = re.search(r"^some avg10=([\d.]+)", f.read(), re.M)
+            return {"kind": "linux_psi", "percent": float(match.group(1))} if match else None
+        except OSError:
+            return None
 
     # --- slow samples (background)
     def _easycliproxy_usage(self, svc):
@@ -412,9 +431,12 @@ class Collector:
                         usage = self._easycliproxy_usage(proxy)
                     services[proxy["id"]]["usage"] = usage
                 containers = self._containers()
-                update = {"services": services, "containers": containers}
+                update = {"services": services, "containers": containers, "sampled_at": int(time.time())}
                 if tick % 3 == 0:
                     update["stats"] = self._stats()
+                    update["processes"] = self._processes()
+                    update["memory_pressure"] = self._memory_pressure()
+                    update["details_sampled_at"] = int(time.time())
                 if tick % 6 == 0:
                     update["tailscale"] = self._tailscale()
                 with self.lock:
@@ -492,11 +514,14 @@ class Collector:
             "os": "macos" if IS_MAC else "linux",
             "os_version": platform.mac_ver()[0] if IS_MAC else platform.release(),
             "cpu": self._cpu(),
-            "memory": self._memory(),
+            "memory": dict(self._memory(), pressure=slow.get("memory_pressure")),
             "disk": self._disk(),
             "network": self._network(),
             "uptime_seconds": self._uptime(),
-            "top_processes": self._processes(),
+            "top_processes": (slow.get("processes") or {}).get("cpu", []),
+            "processes": slow.get("processes"),
+            "slow_sampled_at": slow.get("sampled_at"),
+            "details_sampled_at": slow.get("details_sampled_at"),
             "containers": [dict(c, **({"resources": stats[c["name"]]} if c["name"] in stats else {}))
                            for c in (containers or [])],
             "docker": containers is not None,
