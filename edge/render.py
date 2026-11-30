@@ -63,7 +63,7 @@ def caddyfile(inv):
         out.append("")
         out.append(", ".join(hosts) + " {")
         # No response compression and immediate flushing: SSE/streaming APIs
-        # (9router completions, T3 websockets, Jellyfin video) must not buffer.
+        # (T3 websockets, Jellyfin video) must not buffer.
         out.append("\treverse_proxy %s {" % upstream_for(inv, s, edge))
         out.append("\t\tflush_interval -1")
         out.append("\t}")

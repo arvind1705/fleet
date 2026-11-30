@@ -5,7 +5,6 @@ Docker Compose stacks. `inventory.json` decides which node runs which stack (`no
 | Stack | Runs on | Notes |
 | --- | --- | --- |
 | `media-server` | devbox (boot, systemd `stack@media-server`) | Jellyfin + qBittorrent, media on devbox's HDD (`~/data/media`) |
-| `9router` | mini (OrbStack, `restart: unless-stopped`) | LLM gateway; data in `~/data/9router` on the node |
 
 ```bash
 stacks/stacks.sh status            # containers on this machine
