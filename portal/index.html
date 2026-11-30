@@ -124,6 +124,50 @@ footer code { font-family: var(--mono); color: var(--text-secondary); }
   .stats { grid-template-columns: repeat(2, 1fr); }
   .nodes { grid-template-columns: 1fr; }
 }
+/* Home control center */
+:root { --bg-app: #080d16; --bg-card: #101927; --bg-card-hover: #172538; --bg-subtle: rgba(166,190,220,.055); --border: rgba(166,190,220,.12); --text-primary: #f1f6ff; --text-secondary: #a8b8ca; --text-tertiary: #8293a8; --accent-ink: #80b8ff; --radius: 18px; --radius-sm: 10px; }
+body { background: radial-gradient(ellipse 900px 460px at 14% -8%, #1c3452 0%, transparent 72%), var(--bg-app); }
+.wrap { max-width: 1220px; padding: 42px 24px 56px; }
+header { align-items: flex-end; padding-bottom: 28px; border-bottom: 1px solid var(--border); gap: 24px; }
+.brand { gap: 17px; align-items: center; }
+.brand img { width: 48px; height: 48px; padding: 9px; border: 1px solid rgba(128,184,255,.2); border-radius: 15px; background: rgba(128,184,255,.08); }
+.brand h1 { font-size: clamp(27px, 4vw, 36px); letter-spacing: -.045em; line-height: 1.1; }
+.brand p { margin-top: 6px; font-size: 13px; }
+.eyebrow { color: var(--accent-ink); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .16em; margin-bottom: 7px; }
+.summary { align-items: center; }
+.pill { padding: 8px 12px; background: rgba(18,31,47,.78); border-color: var(--border); font-size: 12px; }
+.updated { color: var(--text-tertiary); font-size: 11px; padding: 0 3px; }
+h2 { display: flex; align-items: baseline; gap: 12px; margin: 36px 0 16px; color: var(--text-primary); font-size: 17px; text-transform: none; letter-spacing: -.02em; }
+h2 span { color: var(--text-tertiary); font-size: 12px; font-weight: 400; letter-spacing: 0; }
+.nodes { gap: 18px; }
+.node { position: relative; padding: 24px; background: linear-gradient(145deg, rgba(23,37,55,.97), rgba(13,22,34,.98)); box-shadow: 0 18px 42px rgba(0,0,0,.14); }
+.node-head { margin-bottom: 24px; }
+.node-title { font-size: 20px; letter-spacing: -.025em; gap: 10px; }
+.node-role { margin-top: 5px; }
+.node-sub { line-height: 1.6; font-family: var(--font); }
+.badge { padding: 5px 10px; background: rgba(255,255,255,.035); }
+.meter { margin: 17px 0; }
+.meter-top { margin-bottom: 8px; font-size: 12.5px; }
+.bar { height: 5px; background: rgba(163,187,218,.11); }
+.bar > i { background: linear-gradient(90deg, #477fe2, #85c6ff); }
+.bar > i.hot { background: var(--warning); } .bar > i.crit { background: var(--danger); }
+.pressure { display: inline-flex; gap: 7px; align-items: center; padding: 5px 9px; border-radius: 7px; background: rgba(128,184,255,.07); color: #b6cce4; font-size: 11px; }
+.stats { gap: 8px; } .stat { padding: 10px; }
+details { margin-top: 14px; padding-top: 14px; }
+summary { font-weight: 550; } summary:hover { color: var(--text-primary); }
+summary:focus-visible, a:focus-visible, button:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 3px; border-radius: 4px; }
+.services { gap: 14px; }
+.svc { min-height: 142px; padding: 18px; background: linear-gradient(150deg, #142133, #101927); box-shadow: 0 12px 30px rgba(0,0,0,.1); }
+a.svc:hover { transform: translateY(-2px); }
+.svc { transition: transform .18s ease, border-color .18s ease, background .18s ease; }
+.svc-name { font-size: 14px; gap: 10px; }
+.svc-icon { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; color: #a9cfff; background: rgba(128,184,255,.1); font-size: 13px; font-weight: 700; }
+.svc-desc { margin-top: 11px; }
+.svc-meta { margin-top: 16px; font-family: var(--font); }
+.svc-status { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+footer { padding-top: 20px; border-top: 1px solid var(--border); margin-top: 42px; line-height: 1.7; }
+@media (max-width: 600px) { .wrap { padding: 27px 16px 42px; } header { align-items: flex-start; } .node { padding: 20px; } h2 span { display: none; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; } }
 </style>
 </head>
 <body>
@@ -132,17 +176,18 @@ footer code { font-family: var(--mono); color: var(--text-secondary); }
     <div class="brand">
       <img src="/favicon.svg?v=3" alt="">
       <div>
-        <h1>Fleet</h1>
+        <div class="eyebrow">Your home network</div>
+        <h1>Home Fleet</h1>
         <p id="subtitle">Machines and services at home</p>
       </div>
     </div>
     <div class="summary" id="summary"></div>
   </header>
 
-  <h2>Machines</h2>
+  <h2>Machines <span>Resource usage and host health</span></h2>
   <section class="nodes" id="nodes"></section>
 
-  <h2>Services</h2>
+  <h2>Services <span>Availability across your fleet</span></h2>
   <section class="services" id="services"></section>
 
   <footer>
@@ -153,7 +198,7 @@ footer code { font-family: var(--mono); color: var(--text-secondary); }
 
 <script>
 const POLL_MS = 10000;
-const state = { inv: null, nodes: {}, fails: {}, busy: {} };
+const state = { inv: null, nodes: {}, fails: {}, busy: {}, lastSuccess: null };
 const usesLocal = location.hostname.endsWith('.local');
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -195,7 +240,7 @@ function nodeCard(id) {
     const pressureText = !pressure ? 'Pressure unavailable' : pressure.kind === 'mac_free'
       ? `macOS memory pressure: ${pressure.percent}% free`
       : `Memory stalls: ${pressure.percent.toFixed(2)}% over 10s`;
-    body += `<div class="node-sub" title="macOS reports a pressure-based free percentage. Linux reports time tasks stalled waiting for memory over the last 10 seconds.">${pressureText}</div>`;
+    body += `<div class="pressure" title="macOS reports a pressure-based free percentage. Linux reports time tasks stalled waiting for memory over the last 10 seconds.">${pressureText}</div>`;
     body += meter('Disk', k.percent, `${bytes(k.used)} / ${bytes(k.total)}`);
     body += `<details data-key="metrics"><summary>More metrics</summary>
       <div class="node-sub">Cache: ${bytes(m.cached)}${m.compressed != null ? ` · Compressed: ${bytes(m.compressed)}` : ''} · Swap: ${bytes(m.swap_used)}${m.swap_total ? ` / ${bytes(m.swap_total)}` : ''}</div>
@@ -254,10 +299,10 @@ function serviceCard(s) {
   const usage = !nodeDown && status === 'up' ? h.usage : null;
   const usageLine = usage ? `<div class="svc-desc">Upstream attempts · ${usage.success.toLocaleString()} successful · ${usage.failed.toLocaleString()} failed</div>` : '';
   const content = `
-    <div class="svc-top"><span class="svc-name"><span class="dot ${status}"></span>${esc(s.name)}</span><span class="badge">${esc(state.inv.nodes[s.node].title)}</span></div>
+    <div class="svc-top"><span class="svc-name"><span class="svc-icon" aria-hidden="true">${esc(s.name.slice(0, 1).toUpperCase())}</span>${esc(s.name)}</span><span class="badge">${esc(state.inv.nodes[s.node].title)}</span></div>
     <div class="svc-desc">${esc(s.desc)}</div>
     ${usageLine}
-    <div class="svc-meta">${host ? `<span class="url">${esc(host)}</span>` : ''}<span>${esc(label)}${res}</span></div>`;
+    <div class="svc-meta">${host ? `<span class="url">${esc(host)}</span>` : ''}<span class="svc-status"><span class="dot ${status}"></span>${esc(label)}${res}</span></div>`;
   return host
     ? `<a class="svc" href="http://${esc(host)}" target="_blank" rel="noopener">${content}</a>`
     : `<article class="svc">${content}</article>`;
@@ -269,7 +314,13 @@ function render() {
   const open = new Set([...document.querySelectorAll('#nodes details[open]')].map((el) => `${el.closest('.node').dataset.node}/${el.dataset.key}`));
   document.getElementById('nodes').innerHTML = ids.map(nodeCard).join('');
   document.querySelectorAll('#nodes details').forEach((el) => { el.open = open.has(`${el.closest('.node').dataset.node}/${el.dataset.key}`); });
-  document.getElementById('services').innerHTML = inv.services.map(serviceCard).join('');
+  const serviceRank = (s) => {
+    const node = state.nodes[s.node], h = node && node.services && node.services[s.id];
+    if (s.monitor === false) return 3;
+    if (!node || state.fails[s.node] >= 2 || slowStale(node) || !h || h.status === 'unknown') return 1;
+    return h.status === 'down' || h.status === 'stopped' ? 0 : 2;
+  };
+  document.getElementById('services').innerHTML = [...inv.services].sort((a, b) => serviceRank(a) - serviceRank(b)).map(serviceCard).join('');
   const online = ids.filter((id) => state.nodes[id] && !(state.fails[id] >= 2)).length;
   const counts = {up: 0, down: 0, stopped: 0, unknown: 0};
   const monitored = inv.services.filter((s) => s.monitor !== false);
@@ -283,7 +334,8 @@ function render() {
   const serviceDot = counts.down ? 'down' : counts.unknown || counts.stopped ? 'warn' : 'up';
   document.getElementById('summary').innerHTML =
     `<span class="pill"><span class="dot ${online === ids.length ? 'up' : 'down'}"></span>${online}/${ids.length} machines</span>` +
-    `<span class="pill"><span class="dot ${serviceDot}"></span>${counts.up}/${monitored.length} monitored up${counts.down ? ` · ${counts.down} down` : ''}${counts.stopped ? ` · ${counts.stopped} stopped` : ''}${counts.unknown ? ` · ${counts.unknown} unknown` : ''}</span>`;
+    `<span class="pill"><span class="dot ${serviceDot}"></span>${counts.up}/${monitored.length} monitored up${counts.down ? ` · ${counts.down} down` : ''}${counts.stopped ? ` · ${counts.stopped} stopped` : ''}${counts.unknown ? ` · ${counts.unknown} unknown` : ''}</span>` +
+    `<span class="updated">${state.lastSuccess ? 'Last response ' + new Date(state.lastSuccess).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit'}) : 'Waiting for data'}</span>`;
 }
 
 async function poll(id) {
@@ -292,6 +344,7 @@ async function poll(id) {
     if (!r.ok) throw new Error(r.status);
     state.nodes[id] = await r.json();
     state.fails[id] = 0;
+    state.lastSuccess = Date.now();
   } catch (e) {
     state.fails[id] = (state.fails[id] || 0) + 1;
   }
