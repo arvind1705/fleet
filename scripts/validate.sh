@@ -40,9 +40,8 @@ if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; 
   for stack in stacks/*/compose.yaml; do
     src="${stack%/*}"; dst="$out/stacks/${src##*/}"
     mkdir -p "$dst"; cp "$stack" "$dst/compose.yaml"
-    [[ -f "$src/.env.example" ]] && cp "$src/.env.example" "$dst/.env.example"
+    if [[ -f "$src/.env.example" ]]; then cp "$src/.env.example" "$dst/.env"; fi
   done
-  cp "$out/stacks/media-server/.env.example" "$out/stacks/media-server/.env"
   for stack in stacks/*/compose.yaml; do
     src="${stack%/*}"
     (cd "$out/stacks/${src##*/}" && docker compose config --quiet) && echo "compose ok: ${src##*/}"

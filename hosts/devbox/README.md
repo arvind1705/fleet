@@ -8,6 +8,7 @@ Headless Ubuntu box (2 cores / 4 threads, 8 GB, 1 TB HDD) on Wi-Fi (`wlp3s0`) at
 |---|---|
 | Fleet edge | `caddy` (proxy and portal at `/srv/fleet-portal`), `fleet-dns` (dnsmasq for `*.home.arpa` on the tailnet IP), `fleet-mdns` (`*.local` via Avahi), `fleet-agent` |
 | Media | `stack@media-server` (Jellyfin, qBittorrent; containers `unless-stopped`) |
+| Tracing | [`stack@langfuse`](../../stacks/langfuse/README.md) (shared Langfuse and its datastores) |
 | Network and security | `tailscaled`, `ssh` (key-only), `media-lan-filter` (iptables `MEDIA-LAN` in `DOCKER-USER`; `netfilter-persistent` is disabled so no stale snapshot is restored), `avahi-daemon`, `wifi-powersave-off` |
 | System | `docker`, `zswap-enable`, `unattended-upgrades`, plus Ubuntu defaults |
 | Rex | Personal server for `aravind`: `systemctl --user` `rex.socket` (socket-activated, lingering on), enabled at boot (`systemctl --user enable rex.service`) and started with `--extra-listen tailnet://:7297` via the drop-in `../../rex/tailscale.conf`, so it listens on devbox's own tailnet address at `http://devbox.<tailnet>.ts.net:7297` (owner-only access; see `rex/README.md`). The packaged system `rex.service` and `rex-login-server.service` (account `rex`) are disabled; nothing used them. |
@@ -26,5 +27,5 @@ Headless Ubuntu box (2 cores / 4 threads, 8 GB, 1 TB HDD) on Wi-Fi (`wlp3s0`) at
 
 ## Notes
 
-- `tailscale serve` changes need `sudo` here (no operator is set). The serve config forwards HTTPS 443 to Caddy and 8096/8081 to the media apps.
+- `tailscale serve` changes need `sudo` here (no operator is set). The serve config forwards HTTPS 443 to Caddy, 8096/8081 to the media apps, and 8443/10000 to Langfuse and its signed attachment endpoint.
 - Jellyfin transcoding is heavy for 2 cores; clients should direct-play where possible.

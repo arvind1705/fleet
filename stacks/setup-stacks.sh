@@ -82,6 +82,9 @@ if [[ -d /etc/systemd/system ]]; then
   # Start on boot exactly the stacks inventory.json assigns to this node.
   FLEET_INV="$(dirname "$STACKS_DIR")/scripts/inv.py"
   wanted=" $(python3 "$FLEET_INV" stacks | xargs) "
+  if [[ "$wanted" == *" langfuse "* ]]; then
+    bash "$STACKS_DIR/langfuse/init-env.sh"
+  fi
   for dir in "$STACKS_DIR"/*/; do
     stack="$(basename "$dir")"
     [[ -f "$dir/compose.yaml" ]] || continue
