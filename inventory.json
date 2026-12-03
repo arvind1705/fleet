@@ -24,7 +24,8 @@
       "fleet_dir": "/home/aravind/dev/fleet",
       "agent_port": 9108,
       "stacks": [
-        "media-server"
+        "media-server",
+        "langfuse"
       ],
       "controls": [
         "media-server"
@@ -70,6 +71,23 @@
         "qbittorrent"
       ],
       "stack": "media-server"
+    },
+    {
+      "id": "langfuse",
+      "name": "Langfuse",
+      "desc": "Shared LLM tracing over Tailscale",
+      "node": "devbox",
+      "upstream": "127.0.0.1:3005",
+      "health": "/api/public/health",
+      "containers": [
+        "langfuse-web-1",
+        "langfuse-worker-1",
+        "langfuse-postgres-1",
+        "langfuse-redis-1",
+        "langfuse-clickhouse-1",
+        "langfuse-minio-1"
+      ],
+      "stack": "langfuse"
     },
     {
       "id": "easycliproxy",

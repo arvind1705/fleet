@@ -5,6 +5,7 @@ Docker Compose stacks. `inventory.json` decides which node runs which stack (`no
 | Stack | Runs on | Notes |
 | --- | --- | --- |
 | `media-server` | devbox (boot, systemd `stack@media-server`) | Jellyfin + qBittorrent, media on devbox's HDD (`~/data/media`) |
+| [`langfuse`](langfuse/README.md) | devbox (boot, systemd `stack@langfuse`) | Shared LLM tracing with its own datastores and tailnet HTTPS endpoint |
 
 ```bash
 stacks/stacks.sh status            # containers on this machine
@@ -18,7 +19,7 @@ On Linux, `setup-stacks.sh` provisions private `.env` files (never overwriting e
 
 Private files stay on each node and are never synced or committed: `*/.env`. Rotate credentials in place; do not delete env files to regenerate them.
 
-The dev datastores (Postgres, Redis, Cube, Langfuse, Dgraph) are not fleet stacks; they run from the pl-ai-infra repos with `make up`.
+The pl-ai-infra dev datastores run from the application checkout with `make up`.
 
 ## Tuning notes
 
