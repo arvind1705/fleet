@@ -42,6 +42,7 @@ stacks/                   Docker Compose stacks, stacks.sh, setup-stacks.sh, sta
 hosts/devbox/             devbox notes (README) and OS hardening in system/ (logind, ssh, wifi, apt, sysctl, zswap, media LAN filter)
 hosts/mini/               Mac mini notes (README), setup-macos.sh, sshd and launchd files
 hosts/ssh_config.example  workstation SSH aliases (LAN, falling back to Tailscale)
+rex/                      Rex on each machine's own tailnet address: macOS installer, Linux systemd drop-in
 docs/onboarding.md        checklist for adding a machine or handing the fleet to an agent
 scripts/                  inv.py (inventory queries), expose-tailnet.sh, validate.sh
 ```
