@@ -29,7 +29,7 @@ Checklist for a new node. The workstation (MacBook Air) holds the source-of-trut
 
 ## 4. Optional
 
-- **Rex:** install it and enable start at login (macOS) or `systemctl --user enable rex.socket` plus `loginctl enable-linger $USER` (Linux). Rex works over SSH (`rex -S <alias>`); `rex server tailscale login` additionally puts the server on the tailnet.
+- **Rex:** install it and enable start at login (macOS) or `systemctl --user enable rex.socket` plus `loginctl enable-linger $USER` (Linux). To reach it over the machine's own Tailscale at `http://<name>.<tailnet>.ts.net:7297`, run `zsh rex/install-macos.sh` (macOS) or install the drop-in `rex/tailscale.conf` (Linux); see `rex/README.md`. Don't use Rex's built-in Tailscale (`rex server tailscale login`), which adds a separate device. Rex also works over SSH (`rex -S <alias>`).
 - **Move the edge:** set `"edge": true` on the new node instead of devbox, update the Tailscale split-DNS nameserver to its tailnet IP, `bin/fleet apply` it, then retire devbox's `fleet-dns`, `fleet-mdns` and Caddy.
 
 ## Handing the fleet to an agent
