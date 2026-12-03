@@ -9,8 +9,7 @@ Configuration and tooling for the home machines, managed from the MacBook Air. P
 
 Rule of thumb: anything CPU- or memory-heavy goes on the mini; devbox keeps light, always-on, disk-bound jobs.
 
-The pl-ai-infra dev stack runs on whichever Mac invokes `make up`. Fleet's
-[shared Langfuse stack](stacks/langfuse/README.md) runs independently on devbox.
+Fleet's [shared Langfuse stack](stacks/langfuse/README.md) runs independently on devbox.
 
 `inventory.json` is the single source of truth: nodes, which stacks each runs, and every service with its node, name and health check. The edge config, the portal and the agents are all generated from or read it.
 

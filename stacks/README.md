@@ -19,8 +19,6 @@ On Linux, `setup-stacks.sh` provisions private `.env` files (never overwriting e
 
 Private files stay on each node and are never synced or committed: `*/.env`. Rotate credentials in place; do not delete env files to regenerate them.
 
-The pl-ai-infra dev datastores run from the application checkout with `make up`.
-
 ## Tuning notes
 
 Limits were budgeted for devbox (2 cores / 4 threads, 8 GB RAM, HDD).
