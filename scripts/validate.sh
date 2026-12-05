@@ -24,6 +24,7 @@ for s in inv["services"]:
         assert name_host not in seen, "duplicate name %s" % name_host
         seen.add(name_host)
     assert ":" in s["upstream"], "%s: upstream needs host:port" % s["id"]
+    assert s.get("url", "https://").startswith(("https://", "http://")), "%s: url needs a scheme" % s["id"]
 for n, v in nodes.items():
     for st in v.get("stacks", []) + v.get("controls", []):
         import os
