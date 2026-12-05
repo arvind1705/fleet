@@ -128,7 +128,7 @@ def portal_inventory(inv):
     services = []
     for s in inv["services"]:
         if s.get("monitor", True):
-            services.append({k: s[k] for k in ("id", "name", "desc", "node", "name_host", "optional", "stack") if k in s})
+            services.append({k: s[k] for k in ("id", "name", "desc", "node", "name_host", "url", "optional", "stack") if k in s})
     return json.dumps({"domain": inv["domain"], "nodes": nodes, "services": services}, indent=2) + "\n"
 
 

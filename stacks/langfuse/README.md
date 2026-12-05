@@ -1,7 +1,7 @@
 # Langfuse
 
 Shared tracing for fleet clients. The web app and API are at
-`https://devbox.tail6f092f.ts.net:8443`. Signed attachment URLs use port
+`https://dev-linux.tail6f092f.ts.net:8443`. Signed attachment URLs use port
 `10000` on the same tailnet host. Postgres, Redis and ClickHouse stay on the
 Compose network. Docker named volumes persist database, queue and object data.
 

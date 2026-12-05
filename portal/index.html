@@ -294,7 +294,9 @@ function serviceCard(s) {
   if (status === 'down' && s.optional) status = 'stopped';
   if (s.monitor === false) status = 'unknown';
   const label = s.monitor === false ? 'not monitored' : { up: h && h.ms != null ? `${h.ms} ms` : 'up', down: 'down', stopped: 'stopped', unknown: nodeDown ? 'node offline' : slowStale(node) ? 'check stale' : 'checking' }[status];
-  const host = s.name_host ? serviceHost(s) : '';
+  // A service links to its own `url` when it has one, else to its edge name.
+  const host = s.url ? new URL(s.url).host : s.name_host ? serviceHost(s) : '';
+  const link = s.url || (host ? `http://${host}` : '');
   const res = !nodeDown && !slowStale(node) && h && h.resources ? ` · ${esc(h.resources.cpu)} · ${esc(h.resources.mem)}` : '';
   const usage = !nodeDown && status === 'up' ? h.usage : null;
   const usageLine = usage ? `<div class="svc-desc">Upstream attempts · ${usage.success.toLocaleString()} successful · ${usage.failed.toLocaleString()} failed</div>` : '';
@@ -303,8 +305,8 @@ function serviceCard(s) {
     <div class="svc-desc">${esc(s.desc)}</div>
     ${usageLine}
     <div class="svc-meta">${host ? `<span class="url">${esc(host)}</span>` : ''}<span class="svc-status"><span class="dot ${status}"></span>${esc(label)}${res}</span></div>`;
-  return host
-    ? `<a class="svc" href="http://${esc(host)}" target="_blank" rel="noopener">${content}</a>`
+  return link
+    ? `<a class="svc" href="${esc(link)}" target="_blank" rel="noopener">${content}</a>`
     : `<article class="svc">${content}</article>`;
 }
 
