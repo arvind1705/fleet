@@ -17,8 +17,8 @@ write_secret() {
 }
 
 {
-  printf 'LANGFUSE_URL=%s\n' "${LANGFUSE_URL:-https://devbox.tail6f092f.ts.net:8443}"
-  printf 'LANGFUSE_MEDIA_URL=%s\n' "${LANGFUSE_MEDIA_URL:-https://devbox.tail6f092f.ts.net:10000}"
+  printf 'LANGFUSE_URL=%s\n' "${LANGFUSE_URL:-https://dev-linux.tail6f092f.ts.net:8443}"
+  printf 'LANGFUSE_MEDIA_URL=%s\n' "${LANGFUSE_MEDIA_URL:-https://dev-linux.tail6f092f.ts.net:10000}"
   printf 'LANGFUSE_INIT_USER_EMAIL=%s\n' "${LANGFUSE_INIT_USER_EMAIL:-admin@example.test}"
   for key in POSTGRES_PASSWORD SALT ENCRYPTION_KEY NEXTAUTH_SECRET CLICKHOUSE_PASSWORD \
       REDIS_AUTH MINIO_ROOT_PASSWORD LANGFUSE_INIT_USER_PASSWORD; do

@@ -24,7 +24,7 @@ All names resolve to devbox, which proxies each one to the machine that runs it 
 | qBittorrent | `http://qbittorrent.home.arpa` | `http://qbittorrent.local` |
 | T3 Code | `http://t3.home.arpa` | `http://t3.local` |
 
-Langfuse uses Tailscale Serve at `https://devbox.tail6f092f.ts.net:8443`.
+Langfuse uses Tailscale Serve at `https://dev-linux.tail6f092f.ts.net:8443`.
 
 `mini.home.arpa` and `devbox.home.arpa` point straight at each machine's tailnet IP.
 
@@ -80,6 +80,6 @@ First-time host setup: `hosts/devbox/system/setup-system.sh` (devbox OS) and `st
 
 ## Adding a service
 
-1. Add it to `services` in `inventory.json` (node, `upstream` as seen from its node, `health` path, containers). Set `name_host` to give it a route and a clickable portal card. Set `"monitor": false` to omit it from the portal and skip its health probe while keeping its route.
+1. Add it to `services` in `inventory.json` (node, `upstream` as seen from its node, `health` path, containers). Set `name_host` to give it a route and a clickable portal card. A service reached at its own address (for example over `tailscale serve`) sets `url` instead, and its card links there. Set `"monitor": false` to omit it from the portal and skip its health probe while keeping its route.
 2. If it runs on a non-edge node bound to loopback, `bin/fleet apply <node>` exposes its port on the tailnet.
 3. `bin/fleet apply devbox` regenerates Caddy, DNS, mDNS names and the portal.
