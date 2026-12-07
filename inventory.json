@@ -114,7 +114,10 @@
       "desc": "Coding agent server",
       "node": "mini",
       "name_host": "t3",
-      "upstream": "127.0.0.1:3774"
+      "upstream": "127.0.0.1:3774",
+      "checks": [
+        "https://mac-mini.tail6f092f.ts.net/"
+      ]
     }
   ]
 }

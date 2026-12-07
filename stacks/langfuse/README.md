@@ -32,7 +32,11 @@ Verify that a test trace appears in Fleet Traces and that an attachment can
 be uploaded and retrieved. The six containers have just under 5 GiB of combined
 memory limits. ClickHouse limits query and merge parallelism on devbox and
 disables high-volume diagnostic logging while retaining query, part and error
-logs. Existing ClickHouse tables and volumes stay in place. Apply Compose
+logs. The old `system.metric_log` repeatedly failed merges with
+`MEMORY_LIMIT_EXCEEDED`, even after metric logging was disabled. On devbox it
+was detached with `DETACH TABLE system.metric_log PERMANENTLY` so it stays
+offline across restarts. The archived data remains in the ClickHouse volume
+and can be recovered with `ATTACH TABLE system.metric_log`. Apply Compose
 changes with `bin/fleet stacks devbox up langfuse` after syncing.
 
 See the [Langfuse Compose guide](https://langfuse.com/self-hosting/deployment/docker-compose)
