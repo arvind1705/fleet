@@ -29,20 +29,27 @@
       ],
       "controls": [
         "media-server"
-      ]
+      ],
+      "serve_https": {
+        "8443": 3005,
+        "10000": 9090
+      }
     },
     "mini": {
       "title": "Mac mini",
       "role": "Compute, agents",
       "os": "macos",
-      "lan_ip": "192.168.0.146",
+      "lan_ip": "192.168.0.132",
       "tailscale_ip": "100.85.3.99",
       "tailscale_name": "mac-mini",
       "ssh": "macmini",
       "fleet_dir": "/Users/aravind-mac-mini/dev/fleet",
       "agent_port": 9108,
       "stacks": [],
-      "controls": []
+      "controls": [],
+      "serve_https": {
+        "443": 3774
+      }
     }
   },
   "services": [
@@ -88,7 +95,10 @@
         "langfuse-clickhouse-1",
         "langfuse-minio-1"
       ],
-      "stack": "langfuse"
+      "stack": "langfuse",
+      "checks": [
+        "https://dev-linux.tail6f092f.ts.net:10000/minio/health/live"
+      ]
     },
     {
       "id": "easycliproxy",
@@ -104,8 +114,7 @@
       "desc": "Coding agent server",
       "node": "mini",
       "name_host": "t3",
-      "upstream": "127.0.0.1:3773",
-      "monitor": false
+      "upstream": "127.0.0.1:3774"
     }
   ]
 }

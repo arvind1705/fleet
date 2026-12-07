@@ -1,6 +1,6 @@
 # Mac mini (compute node)
 
-Headless Mac (Apple M-series, 24 GB, SSD) on Wi-Fi at `192.168.0.146` (DHCP reservation) and `100.85.3.99` on the tailnet (`aravinds-mini`). Real short username `aravind-mac-mini` (home `/Users/aravind-mac-mini`), with the login alias `aravind`.
+Headless Mac (Apple M-series, 24 GB, SSD) on Wi-Fi at `192.168.0.132` (current DHCP address) and `100.85.3.99` on the tailnet (`mac-mini`). Real short username `aravind-mac-mini` (home `/Users/aravind-mac-mini`), with the login alias `aravind`.
 
 Runs: T3 Code, Rex, and coding agents.
 
@@ -12,8 +12,8 @@ Runs: T3 Code, Rex, and coding agents.
 | Login | Logs in automatically | Auto-login as `aravind-mac-mini` (needs FileVault off) |
 | Apps at login | OrbStack, Tailscale, Rex, EasyCLIProxyAPI | Each app's "start at login" setting |
 | launchd agents | `local.fleet.agent`, `local.t3code.autostart`, `local.rex.ts-bridge`, `local.rex.server-tailnet` | `~/Library/LaunchAgents` |
-| Tailnet ports | 9108 (agent), 3773 (T3 Code, for the edge proxy), T3 Code over HTTPS | `tailscale serve`, persisted by Tailscale |
-| Rex on the tailnet | `http://aravinds-mini.<tailnet>.ts.net:7297` | Rex's `tailnet://` listener, started by `local.rex.server-tailnet` (see `../../rex/README.md`) |
+| Tailnet ports | 9108 (agent), 3774 (T3 Code, for the edge proxy), T3 Code over HTTPS | `tailscale serve`, persisted by Tailscale |
+| Rex on the tailnet | `http://mac-mini.<tailnet>.ts.net:7297` | Rex's `tailnet://` listener, started by `local.rex.server-tailnet` (see `../../rex/README.md`) |
 
 For EasyCLIProxyAPI usage on the Fleet portal, store the management key on the mini in
 `~/.config/fleet/easycliproxy-management-key` with permissions `0600`. The agent reads

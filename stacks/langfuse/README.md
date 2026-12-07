@@ -13,9 +13,11 @@ Run `bin/fleet sync devbox` from the workstation. Then run on devbox:
 cd ~/dev/fleet/stacks/langfuse
 bash init-env.sh
 sudo systemctl enable --now stack@langfuse
-sudo tailscale serve --bg --https=8443 http://127.0.0.1:3005
-sudo tailscale serve --bg --https=10000 http://127.0.0.1:9090
 ```
+
+Run `bin/fleet apply devbox` from the Air to configure the two Tailscale HTTPS
+routes from inventory. Use `bin/fleet check` to verify both the API and the
+MinIO attachment route from the Air.
 
 `init-env.sh` generates a mode-0600 `.env` and keeps an existing file.
 On an empty database, Langfuse provisions the **Fleet Traces** project and
@@ -26,10 +28,12 @@ in the Langfuse UI. Set `LANGFUSE_HOST` (or the client's `LANGFUSE_BASE_URL`),
 `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` in the client's private
 configuration.
 
-Check `/api/public/health` from a tailnet client and verify that a test trace
-appears in Fleet Traces. The six containers have just under 5 GiB of combined
-memory limits. Check RAM, swap activity and disk latency during a real batch
-run alongside media playback before switching all clients.
+Verify that a test trace appears in Fleet Traces and that an attachment can
+be uploaded and retrieved. The six containers have just under 5 GiB of combined
+memory limits. ClickHouse limits query and merge parallelism on devbox and
+disables high-volume diagnostic logging while retaining query, part and error
+logs. Existing ClickHouse tables and volumes stay in place. Apply Compose
+changes with `bin/fleet stacks devbox up langfuse` after syncing.
 
 See the [Langfuse Compose guide](https://langfuse.com/self-hosting/deployment/docker-compose)
 for details on the runtime dependencies.

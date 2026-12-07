@@ -56,15 +56,16 @@ Edit on the Air, then deploy the narrowest thing:
 ```bash
 bin/fleet render            # review generated edge config in build/edge/
 bash scripts/validate.sh    # syntax, render, Compose config with example env files
-bin/fleet sync devbox       # copy files (no deletes; .env and private files are never sent)
-bin/fleet sync mini         # git pull on the mini (push first)
-bin/fleet apply devbox      # sync + edge role + agent (devbox)
+bin/fleet sync devbox       # copy committed files (keeps local data and secrets)
+bin/fleet sync mini         # fast-forward the mini's main branch (push first)
+bin/fleet apply devbox      # sync + edge role + agent + tailnet exposure (devbox)
 bin/fleet apply mini        # sync + agent + tailnet exposure (mini)
 bin/fleet status            # both machines via the portal API
+bin/fleet check             # verify service and attachment routes from the Air
 bin/fleet stacks devbox status
 ```
 
-Each machine has `~/dev/fleet`. On the mini it is a Git clone: `bin/fleet sync|apply mini` runs `git pull --ff-only` there, so commit and push first (it refuses unpushed commits and warns about uncommitted edits). On devbox it is a runtime copy updated by rsync (only the stacks the inventory assigns to it); `.deployed-revision` records the synced commit. Private files (`stacks/*/.env`) exist only on the machines.
+Each machine has `~/dev/fleet`. Commit tracked changes before deploying, and push to `origin/main` before deploying to the mini. The mini fast-forwards its local `main` to the Air's exact commit after verifying it against GitHub. On devbox, rsync copies the committed tree and only the assigned stacks, and `.deployed-revision` records the full commit ID. Files removed from Git can be retired separately on devbox. Private files such as `stacks/*/.env` stay on the machines.
 
 First-time host setup: `hosts/devbox/system/setup-system.sh` (devbox OS) and `stacks/setup-stacks.sh` (stack env files, systemd units), then `bin/fleet apply <node>`.
 

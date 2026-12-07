@@ -7,6 +7,9 @@ Match originalhost devbox exec "nc -z -G 1 192.168.0.172 22 >/dev/null 2>&1"
 
 Host devbox
     HostName 100.109.219.37
+    ConnectTimeout 5
+    ServerAliveInterval 30
+    ServerAliveCountMax 3
     HostKeyAlias devbox
     User aravind
     IdentitiesOnly yes
@@ -14,11 +17,14 @@ Host devbox
     UseKeychain yes
     SetEnv TERM=xterm-256color
 
-Match originalhost macmini exec "nc -z -G 1 192.168.0.146 22 >/dev/null 2>&1"
-    HostName 192.168.0.146
+Match originalhost macmini exec "nc -z -G 1 192.168.0.132 22 >/dev/null 2>&1"
+    HostName 192.168.0.132
 
 Host macmini
     HostName 100.85.3.99
+    ConnectTimeout 5
+    ServerAliveInterval 30
+    ServerAliveCountMax 3
     HostKeyAlias macmini
     User aravind
     IdentitiesOnly yes
