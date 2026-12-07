@@ -5,6 +5,7 @@
 #   fleet apply <node|all>    sync, then apply roles: edge (Caddy/DNS/mDNS/portal), agent, tailnet exposure
 #   fleet stacks <node> <args>  run stacks/stacks.sh on a node (e.g. fleet stacks devbox status)
 #   fleet status              machines, containers and service health via the portal API
+#   fleet check               verify HTTP routes from the workstation
 #   fleet render              render edge config into build/edge for review
 set -euo pipefail
 
@@ -21,50 +22,57 @@ edge_node() {
 }
 
 sync_node() {
-  local n="$1" ssh dir
+  local n="$1" ssh dir checkout head
   ssh="$(inv get "nodes.$n.ssh")"; dir="$(inv get "nodes.$n.fleet_dir")"
-  if ssh "$ssh" "test -d '$dir/.git'"; then
-    pull_node "$n" "$ssh" "$dir"
-  else
-    copy_node "$n" "$ssh" "$dir"
-  fi
-}
-
-# Git clone on the node: deploy what is pushed, never uncommitted workstation edits.
-pull_node() {
-  local n="$1" ssh="$2" dir="$3" head
   head="$(git -C "$FLEET_DIR" rev-parse HEAD)"
-  if ! git -C "$FLEET_DIR" diff --quiet HEAD 2>/dev/null; then
-    echo "!! $n pulls from GitHub: uncommitted changes here will not be deployed" >&2
-  fi
-  git -C "$FLEET_DIR" fetch -q origin 2>/dev/null || true
-  if ! git -C "$FLEET_DIR" merge-base --is-ancestor "$head" origin/main 2>/dev/null; then
-    echo "!! $n pulls from GitHub: push $(git -C "$FLEET_DIR" rev-parse --short HEAD) first (git push)" >&2
+  if ! git -C "$FLEET_DIR" diff --quiet HEAD; then
+    echo "Commit or stash tracked changes before deploying." >&2
     return 1
   fi
-  echo "==> pull $n ($ssh:$dir)"
-  ssh "$ssh" "cd '$dir' && git pull -q --ff-only && git log --oneline -1"
+  checkout="$(ssh "$ssh" "if test -e '$dir/.git'; then echo git; else echo copy; fi")"
+  if [[ "$checkout" == git ]]; then
+    pull_node "$n" "$ssh" "$dir" "$head"
+  else
+    copy_node "$n" "$ssh" "$dir" "$head"
+  fi
 }
 
-# Runtime copy (no .git on the node): rsync without deletes; secrets and private files are never sent.
-copy_node() {
-  local n="$1" ssh="$2" dir="$3" stack
+# Git clone on the node: verify the requested revision is the published main tip.
+pull_node() {
+  local n="$1" ssh="$2" dir="$3" head="$4"
+  echo "==> pull $n ($ssh:$dir)"
+  ssh "$ssh" "cd '$dir' &&
+    { test -z \"\$(git status --porcelain)\" || { echo 'Fleet checkout is dirty' >&2; exit 1; }; } &&
+    git fetch -q origin main &&
+    { test \"\$(git rev-parse FETCH_HEAD)\" = '$head' || { echo 'Push the deploy revision to origin/main first' >&2; exit 1; }; } &&
+    git merge-base --is-ancestor main '$head' &&
+    git switch -q main &&
+    git merge -q --ff-only '$head' && git log --oneline -1"
+}
+
+# Runtime copy: send the committed tree without deleting files on the host.
+copy_node() (
+  local n="$1" ssh="$2" dir="$3" head="$4" stack stage
   local -a skip=()
   # Only the stacks inventory.json assigns to this node are copied.
   for stack in $(cd "$FLEET_DIR/stacks" && ls -d */ | tr -d /); do
     [[ -f "$FLEET_DIR/stacks/$stack/compose.yaml" ]] || continue
     inv stacks "$n" | grep -qx "$stack" || skip+=(--exclude "/stacks/$stack/")
   done
+  stage="$(mktemp -d)"
+  trap 'rm -rf "$stage"' EXIT
+  git -C "$FLEET_DIR" archive "$head" | tar -xf - -C "$stage"
   echo "==> copy $n ($ssh:$dir)"
   ssh "$ssh" "mkdir -p '$dir'"
   rsync -rlptz \
     --exclude .git --exclude /build --exclude .DS_Store --exclude __pycache__ \
     --include .env.example --exclude .env --exclude '.env.*' --exclude '*.env' \
+    --exclude '*.pem' --exclude '*.key' \
     --exclude 'data/' --exclude 'config/' --exclude 'library/' \
     ${skip[@]+"${skip[@]}"} \
-    "$FLEET_DIR/" "$ssh:$dir/"
-  ssh "$ssh" "printf '%s\n' '$(git -C "$FLEET_DIR" rev-parse --short HEAD 2>/dev/null || echo uncommitted)$(git -C "$FLEET_DIR" diff --quiet 2>/dev/null || echo '+dirty')' > '$dir/.deployed-revision'"
-}
+    "$stage/" "$ssh:$dir/"
+  ssh "$ssh" "printf '%s\n' '$head' > '$dir/.deployed-revision'"
+)
 
 apply_node() {
   local n="$1" ssh dir
@@ -96,12 +104,27 @@ for sid, s in d["services"].items():
   done
 }
 
+check() {
+  local url result failed=0 urls
+  urls="$(inv checks)"
+  while IFS= read -r url; do
+    if result="$(curl -fsS --max-time 10 -o /dev/null -w '%{http_code} %{time_starttransfer}s' "$url")"; then
+      printf '%s  %s\n' "$result" "$url"
+    else
+      printf 'failed  %s\n' "$url" >&2
+      failed=1
+    fi
+  done <<< "$urls"
+  return "$failed"
+}
+
 cmd="${1:-}"; shift || true
 case "$cmd" in
   sync) for n in $(nodes_for "${1:?node|all}"); do sync_node "$n"; done ;;
   apply) for n in $(nodes_for "${1:?node|all}"); do apply_node "$n"; done ;;
   stacks) n="${1:?node}"; shift; ssh "$(inv get "nodes.$n.ssh")" "'$(inv get "nodes.$n.fleet_dir")/stacks/stacks.sh' $*" ;;
   status) status ;;
+  check) check ;;
   render) python3 "$FLEET_DIR/edge/render.py" ;;
   *) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

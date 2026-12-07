@@ -119,6 +119,8 @@ services:
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?set CLICKHOUSE_PASSWORD}
     volumes:
       - clickhouse:/var/lib/clickhouse
+      - ./clickhouse/server.xml:/etc/clickhouse-server/config.d/devbox.xml:ro
+      - ./clickhouse/users.xml:/etc/clickhouse-server/users.d/devbox.xml:ro
     healthcheck:
       test: [CMD, wget, --quiet, --spider, "http://127.0.0.1:8123/ping"]
       interval: 5s
