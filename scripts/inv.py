@@ -6,7 +6,7 @@
   inv.py get <dotted.path>    a scalar, or a list one item per line
   inv.py stacks [node]        Compose stacks that run on a node
   inv.py serve-ports [node]   loopback service ports the node must expose on the tailnet
-  inv.py serve-https [node]   public-port:local-port pairs for tailnet HTTPS
+  inv.py serve-https [node]   public-port:upstream pairs for tailnet HTTPS (bare port = 127.0.0.1)
   inv.py checks               HTTP URLs reachable from the workstation
 """
 import json
@@ -53,7 +53,8 @@ elif cmd == "stacks":
     emit(inv["nodes"][node or this_node()].get("stacks", []))
 elif cmd == "serve-https":
     for port, upstream in inv["nodes"][node or this_node()].get("serve_https", {}).items():
-        print(f"{port}:{upstream}")
+        upstream = str(upstream)
+        print(f"{port}:{upstream if ':' in upstream else '127.0.0.1:' + upstream}")
 elif cmd == "checks":
     for svc in inv["services"]:
         if svc.get("url"):

@@ -31,6 +31,9 @@
         "media-server"
       ],
       "serve_https": {
+        "443": 80,
+        "8081": "192.168.0.172:8081",
+        "8096": "192.168.0.172:8096",
         "8443": 3005,
         "10000": 9090
       }
@@ -48,7 +51,7 @@
       "stacks": [],
       "controls": [],
       "serve_https": {
-        "443": 3774
+        "443": 3773
       }
     }
   },
@@ -114,7 +117,8 @@
       "desc": "Coding agent server",
       "node": "mini",
       "name_host": "t3",
-      "upstream": "127.0.0.1:3774",
+      "upstream": "127.0.0.1:3773",
+      "tailnet_port_open": true,
       "checks": [
         "https://mac-mini.tail6f092f.ts.net/"
       ]

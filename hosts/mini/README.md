@@ -12,7 +12,8 @@ Runs: T3 Code, Rex, and coding agents.
 | Login | Logs in automatically | Auto-login as `aravind-mac-mini` (needs FileVault off) |
 | Apps at login | OrbStack, Tailscale, Rex, EasyCLIProxyAPI | Each app's "start at login" setting |
 | launchd agents | `local.fleet.agent`, `local.t3code.autostart`, `local.rex.ts-bridge`, `local.rex.server-tailnet` | `~/Library/LaunchAgents` |
-| Tailnet ports | 9108 (agent), 3774 (T3 Code, for the edge proxy), T3 Code over HTTPS | `tailscale serve`, persisted by Tailscale |
+| Tailnet ports | 9108 (agent), T3 Code over HTTPS (`https://mac-mini.<tailnet>.ts.net` -> 3773) | `tailscale serve`, persisted by Tailscale |
+| T3 Code for the edge proxy | 3773, reached directly (T3 listens on all interfaces) | T3 Code network access |
 | Rex on the tailnet | `http://mac-mini.<tailnet>.ts.net:7297` | Rex's `tailnet://` listener, started by `local.rex.server-tailnet` (see `../../rex/README.md`) |
 
 For EasyCLIProxyAPI usage on the Fleet portal, store the management key on the mini in
