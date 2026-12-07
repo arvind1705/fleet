@@ -5,7 +5,7 @@ Each machine's personal Rex server listens on the Tailscale the machine already 
 | Machine | Address | Setup |
 |---|---|---|
 | devbox | `http://devbox.<tailnet>.ts.net:7297` | `tailscale.conf` (systemd drop-in) |
-| Mac mini | `http://aravinds-mini.<tailnet>.ts.net:7297` | `install-macos.sh` |
+| Mac mini | `http://mac-mini.<tailnet>.ts.net:7297` | `install-macos.sh` |
 | MacBook Air | `http://aravinds-macbook-air.<tailnet>.ts.net:7297` | `install-macos.sh` |
 
 ## Connecting

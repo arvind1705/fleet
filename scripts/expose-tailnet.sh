@@ -18,7 +18,7 @@ if [[ "$(python3 "$INV" get "nodes.$node.edge" 2>/dev/null || true)" != True ]];
   done
 fi
 for route in $(python3 "$INV" serve-https "$node"); do
-  "${ts[@]}" serve --bg --yes --https "${route%:*}" "http://127.0.0.1:${route#*:}" >/dev/null
-  echo "    tailnet HTTPS :${route%:*} -> 127.0.0.1:${route#*:}"
+  "${ts[@]}" serve --bg --yes --https "${route%%:*}" "http://${route#*:}" >/dev/null
+  echo "    tailnet HTTPS :${route%%:*} -> ${route#*:}"
 done
 "${ts[@]}" serve status
