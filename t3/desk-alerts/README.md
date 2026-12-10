@@ -22,7 +22,10 @@ bin/fleet status
 
 Push the fleet revision to `origin/main` before applying. The command syncs the mini, builds and signs a universal Mac executable there, installs the mini receiver, then installs the executable and login agent on the Air. Rerun the same command to upgrade. On the mini the receiver uses `~/.local/bin/t3`; on the Air the installer uses `~/.t3/bin/t3`. Both use `~/.t3` by default. For a different Air CLI or data directory, the desk installer takes them as its second and third arguments after the SSH destination.
 
-On the Air, open **System Settings → Notifications → T3 Code (Nightly)**. Disable **Lock Screen** and leave **Allow notifications** and **Desktop** enabled. This per-user macOS setting prevents native T3 banners from lighting the locked Air. The two launch agents control mobile publishing. No Apple Focus automation is required.
+Configure both preferences on the Air:
+
+1. In **System Settings → Notifications → T3 Code (Nightly)**, disable **Lock Screen** and leave **Allow notifications** and **Desktop** enabled. macOS can still show banners while you work.
+2. In **T3 Code (Nightly) → Settings (⌘,) → General → Notifications → Thread notifications**, choose **Notifications only**. T3 plays its own chime independently of the macOS lock-screen banner. This setting silences the chime while locked and unlocked for threads from both environments in the Air's app. The launch agents continue to control iPhone alerts.
 
 ## How the signal travels
 
@@ -50,10 +53,12 @@ Expect `false` on both while working. To observe `true` while locked, schedule t
 
 Use two unmuted threads with distinguishable titles, one hosted on each Mac. Keep T3 in the background on the iPhone and check its Notification Center.
 
-1. **Locked Air.** Arrange for the mini turn to finish first, then the Air turn at least 90 seconds later. Lock the Air and leave the lid open. Keep the Air awake at the lock screen through its turn. Expect an iPhone alert for each thread and no T3 banner on the locked Air.
+1. **Locked Air.** Arrange for the mini turn to finish first, then the Air turn at least 90 seconds later. Lock the Air and leave the lid open. Keep the Air awake at the lock screen through its turn. Expect an iPhone alert for each thread. The locked Air should stay silent and show no T3 banner.
 2. **Active Air.** Repeat while using Finder or another app on the Air. Both publishing flags should read `false`. Check for zero new alerts for those two turns on the iPhone.
 
 In the December 10, 2026 lock test, the iPhone received both alerts. After disabling the Air's native T3 lock-screen banner, the lock-screen retest passed. In the staggered run the mini finished at 14:00:25 IST and the Air at 14:04:01 IST; the second phone alert was confirmed separately. The Air had gone offline between turns and needed to be woken at the lock screen. Both publishing flags were also verified off while the Air was active. The two-completion active test above checks suppression on the physical phone.
+
+In the sound retest that day, mobile publishing was on when the mini finished at 14:19:22 IST and when the Air finished at 14:21:36 IST. The Air was confirmed locked for the second completion. With **Notifications only** selected, the iPhone alerted and the Air stayed silent for that completion.
 
 ## Remove the helpers
 
@@ -67,4 +72,4 @@ ssh macmini 'launchctl bootout "gui/$(id -u)/local.t3-mobile-publishing"'
 ssh macmini 'rm -f ~/Library/LaunchAgents/local.t3-mobile-publishing.plist ~/.local/share/t3-desk-alerts/active && ~/.local/bin/t3 connect publish'
 ```
 
-To restore T3 banners on the Air's lock screen, re-enable **Lock Screen** in its per-app notification settings.
+To restore T3 banners on the Air's lock screen, re-enable **Lock Screen** in its per-app notification settings. To restore the desktop chime, choose **Notifications with sound** in T3’s **Thread notifications** setting.
