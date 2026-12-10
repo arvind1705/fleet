@@ -11,7 +11,7 @@ Runs: T3 Code, Rex, and coding agents.
 | Power | Boots after a power cut, never sleeps | `pmset autorestart 1`, `sleep 0` |
 | Login | Logs in automatically | Auto-login as `aravind-mac-mini` (needs FileVault off) |
 | Apps at login | OrbStack, Tailscale, Rex, EasyCLIProxyAPI | Each app's "start at login" setting |
-| launchd agents | `local.fleet.agent`, `local.t3code.autostart` | `~/Library/LaunchAgents` |
+| launchd agents | `local.fleet.agent`, `local.t3code.autostart`, `local.t3-mobile-publishing` | `~/Library/LaunchAgents` |
 | Tailnet ports | 9108 (agent), T3 Code over HTTPS (`https://mac-mini.<tailnet>.ts.net` -> 3773) | `tailscale serve`, persisted by Tailscale |
 | T3 Code for the edge proxy | 3773, reached directly (T3 listens on all interfaces) | T3 Code network access |
 
@@ -29,6 +29,10 @@ upstream attempts across listed credentials. These are runtime counters and can 
 5. **Apps:** install OrbStack, Rex, T3 Code and anything else the node runs; enable start at login for OrbStack and Rex. Rex is reached over SSH and needs no further setup (`../../rex/README.md`).
 6. **Dotfiles:** clone `arvind1705/dotfiles` to `~/dev/dotfiles` and run `./install.sh --dotfiles`. Copy `~/.zsh/secrets.zsh` from the workstation by hand, never through Git.
 7. **Fleet:** `git clone https://github.com/arvind1705/fleet.git ~/dev/fleet`, put each stack's private `.env` in place (or let `stacks/setup-stacks.sh` generate them), add the node to `inventory.json` on the workstation, push, then `bin/fleet apply <node>` (agent and tailnet exposure).
+
+## T3 mobile notifications
+
+The mini uses a short-lived signal from the MacBook Air to decide when to publish mobile agent alerts. Install both user agents from the Air with `bin/fleet apply mini t3-alerts`. The [T3 notification runbook](../../t3/desk-alerts/README.md) covers the Air’s lock-screen setting, delivery tests and rollback.
 
 ## Notes
 

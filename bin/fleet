@@ -2,7 +2,8 @@
 # Fleet control from the workstation. Nodes and their SSH aliases come from inventory.json.
 #
 #   fleet sync  <node|all>    update the node: git pull if its fleet_dir is a clone, else copy (no deletes, no secrets)
-#   fleet apply <node|all>    sync, then apply roles: edge (Caddy/DNS/mDNS/portal), agent, tailnet exposure
+#   fleet apply <node|all>    sync, then apply roles: edge, agent, tailnet exposure
+#   fleet apply mini t3-alerts  sync mini and install the T3 notification helpers on the mini and this Air
 #   fleet stacks <node> <args>  run stacks/stacks.sh on a node (e.g. fleet stacks devbox status)
 #   fleet status              machines, containers and service health via the portal API
 #   fleet check               verify HTTP routes from the workstation
@@ -121,10 +122,21 @@ check() {
 cmd="${1:-}"; shift || true
 case "$cmd" in
   sync) for n in $(nodes_for "${1:?node|all}"); do sync_node "$n"; done ;;
-  apply) for n in $(nodes_for "${1:?node|all}"); do apply_node "$n"; done ;;
+  apply)
+    if [[ "$#" == 2 && "$1" == mini && "$2" == t3-alerts ]]; then
+      sync_node mini
+      mini_ssh="$(inv get nodes.mini.ssh)"
+      mini_dir="$(inv get nodes.mini.fleet_dir)"
+      ssh "$mini_ssh" "'$mini_dir/t3/desk-alerts/install-on-mini.sh'"
+      "$FLEET_DIR/t3/desk-alerts/install-on-desk-mac.sh" "$mini_ssh"
+    elif [[ "$#" == 1 ]]; then
+      for n in $(nodes_for "$1"); do apply_node "$n"; done
+    else
+      echo "Usage: fleet apply <node|all> or fleet apply mini t3-alerts" >&2; exit 1
+    fi ;;
   stacks) n="${1:?node}"; shift; ssh "$(inv get "nodes.$n.ssh")" "'$(inv get "nodes.$n.fleet_dir")/stacks/stacks.sh' $*" ;;
   status) status ;;
   check) check ;;
   render) python3 "$FLEET_DIR/edge/render.py" ;;
-  *) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  *) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

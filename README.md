@@ -9,6 +9,8 @@ Configuration and tooling for the home machines, managed from the MacBook Air. P
 
 Rule of thumb: anything CPU- or memory-heavy goes on the mini; devbox keeps light, always-on, disk-bound jobs.
 
+The Air and mini share an [iPhone notification policy for T3 agents](t3/desk-alerts/README.md).
+
 Fleet's [shared Langfuse stack](stacks/langfuse/README.md) runs independently on devbox.
 
 `inventory.json` is the single source of truth: nodes, which stacks each runs, and every service with its node, name and health check. The edge config, the portal and the agents are all generated from or read it.
@@ -45,6 +47,7 @@ hosts/devbox/             devbox notes (README) and OS hardening in system/ (log
 hosts/mini/               Mac mini notes (README), setup-macos.sh, sshd and launchd files
 hosts/ssh_config.example  workstation SSH aliases (LAN, falling back to Tailscale)
 rex/                      how Rex clients connect over SSH
+t3/desk-alerts/           MacBook Air presence, mini receiver and iPhone notification setup
 docs/onboarding.md        checklist for adding a machine or handing the fleet to an agent
 scripts/                  inv.py (inventory queries), expose-tailnet.sh, validate.sh
 ```
