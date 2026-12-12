@@ -1,6 +1,6 @@
 # Mac mini (compute node)
 
-Headless Mac (Apple M-series, 24 GB, SSD) on Wi-Fi at `192.168.0.163` (DHCP reservation for its hardware MAC; it doesn't use a private Wi-Fi address) and `100.85.3.99` on the tailnet (`mac-mini`). Real short username `aravind-mac-mini` (home `/Users/aravind-mac-mini`), with the login alias `aravind`.
+Headless Mac (Apple M-series, 24 GB, SSD) on Wi-Fi at `192.168.0.163` (DHCP reservation for its Wi-Fi Private Address `ce:f1:80:70:7b:90`, set to Fixed; if the mini forgets and rejoins the network, update the router reservation) and `100.85.3.99` on the tailnet (`mac-mini`). Real short username `aravind-mac-mini` (home `/Users/aravind-mac-mini`), with the login alias `aravind`.
 
 Runs: T3 Code, Rex, and coding agents.
 
