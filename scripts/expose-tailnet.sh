@@ -6,7 +6,7 @@ FLEET_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 INV="$FLEET_DIR/scripts/inv.py"
 node="$(python3 "$INV" node)"
 if [[ "$(uname -s)" == Darwin ]]; then
-  ts=(/Applications/Tailscale.app/Contents/MacOS/Tailscale)
+  ts=(/usr/local/bin/tailscale)
 else
   ts=(sudo -n tailscale)
 fi
