@@ -50,3 +50,5 @@ The mini uses a short-lived signal from the MacBook Air to decide when to publis
 - `sudo` on the mini needs the user's password.
 - Rex is reached over SSH only (`ssh://macmini`): no network listener, and Settings › Server › Tailscale › "Serve over Tailscale" stays off.
 - macOS restarts for automatic updates; the setup above brings everything back.
+- The mini has no Ethernet, so Wi-Fi is its only link. Don't turn Wi-Fi off remotely: macOS keeps it off across reboots, and the mini comes back offline until someone runs `networksetup -setairportpower en1 on` at the console (this happened on 2026-12-12).
+- T3 Code sometimes comes up listening only on `127.0.0.1:3773` after a reboot (seen when Wi-Fi was off at login), which makes `t3.home.arpa` return 502 while `https://mac-mini.<tailnet>.ts.net` still works. Check with `lsof -nP -iTCP:3773 -sTCP:LISTEN`; quitting and reopening T3 restores the `*:3773` listener.
