@@ -31,7 +31,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FLEET_DIR = os.path.dirname(HERE)
 IS_MAC = platform.system() == "Darwin"
 ENV_PATH = "/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-TAILSCALE = "/Applications/Tailscale.app/Contents/MacOS/Tailscale" if IS_MAC else "tailscale"
+TAILSCALE = "/usr/local/bin/tailscale" if IS_MAC else "tailscale"
 
 
 def run(args, timeout=5):
