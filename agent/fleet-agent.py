@@ -379,17 +379,70 @@ class Collector:
             stats[s.get("Name")] = {"cpu": s.get("CPUPerc"), "mem": (s.get("MemUsage") or "").split(" / ")[0]}
         return stats
 
+    @staticmethod
+    def _ts_peer(p):
+        """The fields the portal shows for one tailnet machine (no keys or account names)."""
+        ips = p.get("TailscaleIPs") or []
+        last_seen = p.get("LastSeen") or ""
+        expiry = p.get("KeyExpiry") or ""
+        return {
+            "name": p.get("HostName"),
+            "dns_name": (p.get("DNSName") or "").rstrip(".") or None,
+            "os": p.get("OS"),
+            "ip": next((ip for ip in ips if "." in ip), None),
+            "online": p.get("Online"),
+            "active": p.get("Active"),
+            # Go's zero time means "never recorded"; Self and online peers report it.
+            "last_seen": None if last_seen.startswith("0001-") else last_seen or None,
+            "direct": p.get("CurAddr") or None,
+            "relay": p.get("Relay") or None,
+            "exit_node": bool(p.get("ExitNode")),
+            "exit_node_option": bool(p.get("ExitNodeOption")),
+            "key_expiry": None if expiry.startswith("0001-") else expiry or None,
+        }
+
+    def _tailscale_serve(self):
+        """tailscale serve routes as {url, target, funnel} (HTTPS) or {port, target} (TCP)."""
+        code, out = run([TAILSCALE, "serve", "status", "--json"], timeout=4)
+        if code != 0 or not out.strip():
+            return None
+        try:
+            cfg = json.loads(out)
+        except ValueError:
+            return None
+        funnel = cfg.get("AllowFunnel") or {}
+        routes = []
+        for hostport, web in sorted((cfg.get("Web") or {}).items()):
+            host, _, port = hostport.rpartition(":")
+            base = "https://%s%s" % (host, "" if port == "443" else ":" + port)
+            for path, h in sorted((web.get("Handlers") or {}).items()):
+                target = h.get("Proxy") or h.get("Path") or ("text" if "Text" in h else None)
+                routes.append({"url": base + path, "port": int(port) if port.isdigit() else None,
+                               "target": target, "funnel": bool(funnel.get(hostport))})
+        for port, tcp in sorted((cfg.get("TCP") or {}).items(), key=lambda kv: int(kv[0]) if kv[0].isdigit() else 0):
+            if tcp.get("TCPForward"):
+                routes.append({"url": None, "port": int(port) if port.isdigit() else None,
+                               "target": "tcp://" + tcp["TCPForward"], "funnel": False})
+        return routes
+
     def _tailscale(self):
         code, out = run([TAILSCALE, "status", "--json"], timeout=4)
         if code != 0 or not out:
             return None
         try:
-            me = json.loads(out).get("Self") or {}
+            st = json.loads(out)
         except ValueError:
             return None
-        ips = me.get("TailscaleIPs") or []
-        return {"dns_name": (me.get("DNSName") or "").rstrip(".") or None,
-                "ip": next((ip for ip in ips if "." in ip), None), "online": me.get("Online")}
+        me = self._ts_peer(st.get("Self") or {})
+        peers = sorted((self._ts_peer(p) for p in (st.get("Peer") or {}).values()),
+                       key=lambda p: (not p["online"], (p["name"] or "").lower()))
+        return dict(me,
+                    backend_state=st.get("BackendState"),
+                    version=(st.get("Version") or "").split("-")[0] or None,
+                    health=st.get("Health") or [],
+                    magic_dns_suffix=st.get("MagicDNSSuffix"),
+                    peers=peers,
+                    serve=self._tailscale_serve())
 
     def _slow_loop(self):
         pool = ThreadPoolExecutor(max_workers=6)
@@ -404,7 +457,6 @@ class Collector:
                     update["processes"] = self._processes()
                     update["memory_pressure"] = self._memory_pressure()
                     update["details_sampled_at"] = int(time.time())
-                if tick % 6 == 0:
                     update["tailscale"] = self._tailscale()
                 with self.lock:
                     self.slow.update(update)

@@ -124,11 +124,13 @@ def portal_inventory(inv):
     """Inventory as served to the browser (no SSH aliases or paths)."""
     nodes = {}
     for name, n in inv["nodes"].items():
-        nodes[name] = {k: n[k] for k in ("title", "role", "os", "lan_ip", "tailscale_ip", "controls") if k in n}
+        nodes[name] = {k: n[k] for k in ("title", "role", "os", "edge", "lan_ip", "tailscale_ip", "agent_port", "controls") if k in n}
     services = []
     for s in inv["services"]:
         if s.get("monitor", True):
-            services.append({k: s[k] for k in ("id", "name", "desc", "node", "name_host", "url", "optional", "stack") if k in s})
+            svc = {k: s[k] for k in ("id", "name", "desc", "node", "name_host", "url", "optional", "stack") if k in s}
+            svc["upstream_port"] = int(s["upstream"].rsplit(":", 1)[1])  # labels tailnet serve routes
+            services.append(svc)
     return json.dumps({"domain": inv["domain"], "nodes": nodes, "services": services}, indent=2) + "\n"
 
 

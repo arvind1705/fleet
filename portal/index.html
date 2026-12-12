@@ -165,6 +165,26 @@ a.svc:hover { transform: translateY(-2px); }
 .svc-desc { margin-top: 11px; }
 .svc-meta { margin-top: 16px; font-family: var(--font); }
 .svc-status { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.ts { margin-top: 18px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: rgba(128,184,255,.04); }
+.ts-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; }
+.ts-head .label { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.ts-head .ver { color: var(--text-tertiary); font-size: 11.5px; }
+.ts .node-sub { margin-top: 4px; }
+.ts-warn { margin-top: 6px; color: var(--warning); font-size: 12px; }
+.routes { list-style: none; margin-top: 10px; display: grid; gap: 6px; }
+.routes li { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; min-width: 0; }
+.routes a, .routes .tcp { font-family: var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.routes .tcp { color: var(--text-secondary); }
+.routes .to { color: var(--text-tertiary); white-space: nowrap; flex: none; }
+.tag { font-size: 10.5px; padding: 1px 7px; border-radius: 9999px; border: 1px solid var(--border); color: var(--text-secondary); white-space: nowrap; }
+.tag.warn { color: var(--warning); border-color: rgba(251,191,36,.35); }
+.tailnet { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 18px 12px; overflow-x: auto; }
+.tailnet table { font-size: 12.5px; min-width: 640px; }
+.tailnet th { text-align: left; font-weight: 500; font-size: 11px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: .06em; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--border); }
+.tailnet td, .tailnet td:first-child { padding: 9px 10px 9px 0; max-width: none; width: auto; white-space: nowrap; overflow: visible; }
+.tailnet .who { display: flex; align-items: center; gap: 8px; color: var(--text-primary); font-weight: 550; }
+.tailnet .mono { font-family: var(--mono); font-size: 11.5px; }
+.tailnet .tags { display: flex; gap: 6px; flex-wrap: wrap; }
 footer { padding-top: 20px; border-top: 1px solid var(--border); margin-top: 42px; line-height: 1.7; }
 @media (max-width: 600px) { .wrap { padding: 27px 16px 42px; } header { align-items: flex-start; } .node { padding: 20px; } h2 span { display: none; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; } }
@@ -189,6 +209,9 @@ footer { padding-top: 20px; border-top: 1px solid var(--border); margin-top: 42p
 
   <h2>Services <span>Availability across your fleet</span></h2>
   <section class="services" id="services"></section>
+
+  <h2>Tailnet <span id="tailnet-sub">Machines on your Tailscale network</span></h2>
+  <section class="tailnet" id="tailnet"></section>
 
   <footer>
     <span>Names: <code id="dns-hint"></code></span>
@@ -225,6 +248,70 @@ function meter(label, pct, detail, warn = true) {
     <div class="bar"><i class="${warn ? level(p) : ''}" style="width:${p}%"></i></div></div>`;
 }
 
+const ago = (iso) => {
+  if (!iso) return '–';
+  const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);
+  return s < 90 ? 'just now' : s < 5400 ? `${Math.round(s / 60)}m ago` : s < 172800 ? `${Math.round(s / 3600)}h ago` : `${Math.round(s / 86400)}d ago`;
+};
+const expiryTag = (iso) => {
+  if (!iso) return '';
+  const days = Math.floor((Date.parse(iso) - Date.now()) / 86400000);
+  return `<span class="tag ${days <= 30 ? 'warn' : ''}" title="Node key expires ${esc(iso)}">${days < 0 ? 'key expired' : `key expires in ${days}d`}</span>`;
+};
+const portOf = (target) => { const m = /:(\d+)\/?$/.exec(target || ''); return m ? +m[1] : null; };
+
+// Name what a `tailscale serve` route forwards to, from the inventory.
+function routeLabel(id, target) {
+  const port = portOf(target);
+  const svc = state.inv.services.find((s) => s.node === id && s.upstream_port === port);
+  if (svc) return svc.name;
+  if (state.inv.nodes[id].edge && port === 80) return 'Fleet portal';
+  if (port === state.inv.nodes[id].agent_port) return 'Fleet agent';
+  return (target || '').replace(/^https?:\/\//, '');
+}
+
+function tailscaleBlock(id, d) {
+  const ts = d.tailscale;
+  if (!ts) return `<div class="ts"><div class="ts-head"><span class="label"><span class="dot unknown"></span>Tailscale</span><span class="ver">${detailsStale(d) ? 'checking…' : 'unavailable'}</span></div></div>`;
+  const running = ts.backend_state === 'Running';
+  const dot = !running ? 'down' : ts.health && ts.health.length ? 'warn' : 'up';
+  const tags = [ts.exit_node_option ? '<span class="tag">exit node</span>' : '', expiryTag(ts.key_expiry)].join(' ');
+  const routes = (ts.serve || []).map((r) => r.url
+    ? `<li><a href="${esc(r.url)}" target="_blank" rel="noopener" title="${esc(r.url)} → ${esc(r.target)}">${esc(r.url.replace(/^https:\/\//, '').replace(/\/$/, ''))}</a><span class="to">${esc(routeLabel(id, r.target))}${r.funnel ? ' · <span class="tag warn">funnel</span>' : ''}</span></li>`
+    : `<li><span class="tcp" title="${esc(r.target)}">tcp ${esc(ts.dns_name || '')}:${r.port}</span><span class="to">${esc(routeLabel(id, r.target))}</span></li>`).join('');
+  return `<div class="ts">
+    <div class="ts-head"><span class="label"><span class="dot ${dot}"></span>Tailscale · ${esc(ts.backend_state || 'unknown')}</span><span class="ver">${ts.version ? 'v' + esc(ts.version) : ''}</span></div>
+    <div class="node-sub">${esc(ts.dns_name || '')}${ts.ip ? ' · ' + esc(ts.ip) : ''} ${tags}</div>
+    ${(ts.health || []).map((h) => `<div class="ts-warn">${esc(h)}</div>`).join('')}
+    ${routes ? `<ul class="routes" aria-label="Tailnet URLs">${routes}</ul>` : ts.serve ? '<div class="node-sub">No tailscale serve routes</div>' : ''}
+  </div>`;
+}
+
+// Every machine on the tailnet, as the edge sees it (another fleet node's view if the edge is down).
+function renderTailnet() {
+  const ids = Object.keys(state.inv.nodes).sort((a, b) => !!state.inv.nodes[b].edge - !!state.inv.nodes[a].edge);
+  const src = ids.find((id) => state.nodes[id] && state.nodes[id].tailscale && !(state.fails[id] >= 2));
+  const el = document.getElementById('tailnet');
+  if (!src) { el.innerHTML = '<div class="node-sub">Waiting for Tailscale status…</div>'; return; }
+  const ts = state.nodes[src].tailscale;
+  const self = Object.assign({}, ts, { online: ts.backend_state === 'Running', self: true });
+  const rows = [self, ...(ts.peers || [])];
+  const fleetByIp = Object.fromEntries(Object.entries(state.inv.nodes).map(([id, n]) => [n.tailscale_ip, n.title]));
+  // Relay is the peer's home DERP region even when idle, so it only means "relayed" while traffic flows.
+  const conn = (p) => p.self ? `<span class="tag">this view</span>` : !p.online ? '' : p.direct ? `<span class="tag" title="${esc(p.direct)}">direct</span>` : p.active && p.relay ? `<span class="tag warn" title="Traffic goes through the ${esc(p.relay)} DERP relay">relay · ${esc(p.relay)}</span>` : `<span class="tag" title="No traffic right now${p.relay ? '; home relay ' + esc(p.relay) : ''}">idle</span>`;
+  el.innerHTML = `<table><thead><tr><th>Machine</th><th>Tailnet name</th><th>IP</th><th>OS</th><th>Connection</th><th>Last seen</th><th></th></tr></thead><tbody>${rows.map((p) => {
+    const short = (p.dns_name || '').split('.')[0];
+    const fleet = fleetByIp[p.ip];
+    const tags = [fleet ? `<span class="tag">${esc(fleet)}</span>` : '', p.exit_node ? '<span class="tag warn">exit node in use</span>' : p.exit_node_option ? '<span class="tag">exit node</span>' : '', expiryTag(p.key_expiry)].join('');
+    return `<tr><td><span class="who"><span class="dot ${p.online ? 'up' : 'stopped'}"></span>${esc(p.name && p.name !== 'localhost' ? p.name : short || p.name)}</span></td>
+      <td class="mono" title="${esc(p.dns_name || '')}">${esc(short || '–')}</td>
+      <td class="mono">${esc(p.ip || '–')}</td><td>${esc(p.os || '–')}</td><td>${conn(p)}</td>
+      <td>${p.online ? 'online' : ago(p.last_seen)}</td><td><span class="tags">${tags}</span></td></tr>`;
+  }).join('')}</tbody></table>`;
+  const online = rows.filter((p) => p.online).length;
+  document.getElementById('tailnet-sub').textContent = `${online}/${rows.length} online · as seen from ${state.inv.nodes[src].title}${ts.magic_dns_suffix ? ' · ' + ts.magic_dns_suffix : ''}`;
+}
+
 function nodeCard(id) {
   const meta = state.inv.nodes[id];
   const d = state.nodes[id];
@@ -242,6 +329,7 @@ function nodeCard(id) {
       : `Memory stalls: ${pressure.percent.toFixed(2)}% over 10s`;
     body += `<div class="pressure" title="macOS reports a pressure-based free percentage. Linux reports time tasks stalled waiting for memory over the last 10 seconds.">${pressureText}</div>`;
     body += meter('Disk', k.percent, `${bytes(k.used)} / ${bytes(k.total)}`);
+    body += tailscaleBlock(id, d);
     body += `<details data-key="metrics"><summary>More metrics</summary>
       <div class="node-sub">Cache: ${bytes(m.cached)}${m.compressed != null ? ` · Compressed: ${bytes(m.compressed)}` : ''} · Swap: ${bytes(m.swap_used)}${m.swap_total ? ` / ${bytes(m.swap_total)}` : ''}</div>
       <div class="node-sub">${d.os === 'macos' ? 'File-backed memory; may include memory in use.' : 'Linux cache includes reclaimable slab; available memory is used to calculate usage.'}</div>
@@ -319,6 +407,7 @@ function render() {
     if (!node || state.fails[s.node] >= 2 || slowStale(node) || !h || h.status === 'unknown') return 1;
     return h.status === 'down' || h.status === 'stopped' ? 0 : 2;
   };
+  renderTailnet();
   document.getElementById('services').innerHTML = [...inv.services].sort((a, b) => serviceRank(a) - serviceRank(b)).map(serviceCard).join('');
   const online = ids.filter((id) => state.nodes[id] && !(state.fails[id] >= 2)).length;
   const counts = {up: 0, down: 0, stopped: 0, unknown: 0};
