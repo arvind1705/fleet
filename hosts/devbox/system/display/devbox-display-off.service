@@ -1,0 +1,6 @@
+[Unit]
+Description=Turn off devbox laptop display
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'echo 4 > /sys/class/backlight/intel_backlight/bl_power; echo 0 > /sys/class/backlight/intel_backlight/brightness'

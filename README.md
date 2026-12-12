@@ -72,7 +72,7 @@ edge/                     devbox role: render.py -> Caddyfile, dnsmasq.conf, mDN
 portal/                   the fleet dashboard (static; reads /inventory.json and /api/nodes/<node>/system)
 stacks/                   Docker Compose stacks, stacks.sh, setup-stacks.sh, stack@.service
 hosts/devbox/             devbox notes (README) and OS hardening in system/ (logind, ssh, wifi, apt, sysctl, zswap, media LAN filter)
-hosts/mini/               Mac mini notes (README), setup-macos.sh, sshd and launchd files
+hosts/mini/               Mac mini notes (README), setup-macos.sh, setup-tailscale.sh, sshd and launchd files
 hosts/ssh_config.example  workstation SSH aliases (LAN, falling back to Tailscale)
 rex/                      how Rex clients connect over SSH
 t3/desk-alerts/           MacBook Air presence, mini receiver and iPhone notification setup
@@ -103,6 +103,19 @@ First-time host setup: `hosts/devbox/system/setup-system.sh` (devbox OS) and `st
 ## Portal and agents
 
 `fleet-agent.py` runs on every node on `127.0.0.1:9108` (systemd `fleet-agent.service` on devbox, launchd `local.fleet.agent` on the mini). It reports CPU (per core), memory, swap, disk, network, top processes, containers with resource use, health of that node's services, and controllable stacks. The portal on devbox reads `/api/nodes/<node>/system` for each node; devbox's Caddy proxies that to the local agent or to the mini's agent over the tailnet. The media stack can be started and stopped from the portal (`controls` in the inventory).
+
+## Rebuilding from scratch
+
+Order for a full reset; each host README has the numbered steps.
+
+1. **Router:** DHCP reservations for every machine (see [Network](#network)).
+2. **Tailscale admin console:** the `home.arpa` split-DNS nameserver (devbox's tailnet IP), then per machine: disable key expiry, approve the mini's exit node, keep the names `dev-linux` and `mac-mini` and the tailnet IPs in `inventory.json`.
+3. **devbox:** [Setup from scratch](hosts/devbox/README.md#setup-from-scratch). It is the edge, so it comes first.
+4. **Mac mini:** [Setting up a Mac like this one](hosts/mini/README.md#setting-up-a-mac-like-this-one).
+5. **Workstation (MacBook Air):** Tailscale app, dotfiles, this repo at `~/dev/fleet`, SSH keys and `~/.ssh/config` from `hosts/ssh_config.example`, then `bin/fleet apply mini t3-alerts` for the T3 alerts.
+6. **Check:** `bin/fleet status`, `bin/fleet check`, the portal at `http://fleet.home.arpa`, and a reboot test of each server.
+
+Private data is never in Git and needs its own backup: `stacks/*/.env`, `~/data/media` on devbox, `~/.zsh/secrets.zsh`, EasyCLIProxyAPI's `~/Library/Application Support/com.cpa.gui`, Wi-Fi passwords, SSH keys.
 
 ## Machines
 

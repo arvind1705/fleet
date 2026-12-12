@@ -71,4 +71,21 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now zswap-enable.service || true
 echo "    ✓ zswap compressed swap service enabled"
 
+# 9. Laptop panel off 10 minutes after boot (devbox is a lid-open laptop).
+if [[ -d /sys/class/backlight/intel_backlight ]]; then
+  sudo cp "$DIR/display/devbox-display-off.service" "$DIR/display/devbox-display-off.timer" /etc/systemd/system/
+  sudo systemctl daemon-reload
+  sudo systemctl enable devbox-display-off.timer
+  echo "    ✓ display-off timer enabled"
+fi
+
+# 10. Passwordless sudo for this user (bin/fleet and expose-tailnet.sh use sudo -n).
+tmp="$(mktemp)"
+sed "s/__USER__/$(id -un)/" "$DIR/sudoers/90-nopasswd" > "$tmp"
+if sudo visudo -cf "$tmp" >/dev/null; then
+  sudo install -o root -g root -m 0440 "$tmp" "/etc/sudoers.d/90-$(id -un)-nopasswd"
+  echo "    ✓ passwordless sudo for $(id -un)"
+fi
+rm -f "$tmp"
+
 echo "==> System setup complete."

@@ -21,8 +21,19 @@ install -m 0644 "$DIR/launchd/local.t3code.autostart.plist" "$HOME/Library/Launc
 launchctl bootout "gui/$(id -u)/local.t3code.autostart" 2>/dev/null || true
 launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/local.t3code.autostart.plist" || true
 
+echo "==> T3 Code listens on all interfaces (devbox reaches it on the tailnet)"
+mkdir -p "$HOME/.t3"
+grep -qx 'T3CODE_LAN=true' "$HOME/.t3/service.env" 2>/dev/null || echo 'T3CODE_LAN=true' >> "$HOME/.t3/service.env"
+
+if [[ -x /opt/homebrew/bin/kapitsa ]]; then
+  echo "==> kapitsa LLM server at login (flags in ~/.cache/kapitsa/serve.json)"
+  sed "s#__HOME__#$HOME#g" "$DIR/launchd/local.kapitsa.serve.plist" > "$HOME/Library/LaunchAgents/local.kapitsa.serve.plist"
+  launchctl bootout "gui/$(id -u)/local.kapitsa.serve" 2>/dev/null || true
+  launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/local.kapitsa.serve.plist" || true
+fi
+
 echo "==> Checks"
 pmset -g | grep -E "autorestart|^ sleep"
 fdesetup status
 sysadminctl -autologin status 2>&1 | tail -1
-echo "Done. Remaining manual steps: see hosts/mini/README.md."
+echo "Done. Next: hosts/mini/setup-tailscale.sh, then the manual steps in hosts/mini/README.md."

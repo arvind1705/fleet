@@ -11,8 +11,8 @@ Checklist for a new node. The workstation (MacBook Air) holds the source-of-trut
 
 ## 2. Host baseline
 
-- **Linux:** clone or copy this repo to `~/dev/fleet` and run `hosts/devbox/system/setup-system.sh` (headless logind, key-only SSH, Wi-Fi powersave off, unattended upgrades, sysctl, zswap, the media LAN filter). Copy that directory to `hosts/<node>/system/` first if the new machine needs different settings. Install Docker and Python 3.
-- **macOS:** follow `hosts/mini/README.md` (auto-login, FileVault off, `hosts/mini/setup-macos.sh`, OrbStack, apps at login).
+- **Linux:** clone or copy this repo to `~/dev/fleet` and run `hosts/devbox/system/setup-system.sh` (headless logind, key-only SSH, Wi-Fi powersave off, unattended upgrades, sysctl, zswap, the media LAN filter). Copy that directory to `hosts/<node>/system/` first if the new machine needs different settings. Install Docker and Python 3. The full ordered procedure (packages, Tailscale, Rex, stacks) is in `hosts/devbox/README.md` › Setup from scratch.
+- **macOS:** follow the numbered steps in `hosts/mini/README.md` (auto-login, FileVault off, Fixed private Wi-Fi address, `hosts/mini/setup-macos.sh`, `hosts/mini/setup-tailscale.sh`, apps at login).
 - Both: install the dotfiles (`git clone https://github.com/arvind1705/dotfiles.git ~/dev/dotfiles && ./install.sh --dotfiles`). Private files such as `~/.zsh/secrets.zsh` are copied by hand.
 
 ## 3. Join the fleet
