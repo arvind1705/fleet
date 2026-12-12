@@ -4,8 +4,8 @@ Checklist for a new node. The workstation (MacBook Air) holds the source-of-trut
 
 ## 1. Network and access
 
-- [ ] Give it a DHCP reservation on the router.
-- [ ] Install Tailscale, sign in with the same account, and **disable key expiry** for the machine in the admin console (Machines → … → Disable key expiry). An expired key silently drops the node, and for devbox that takes down `*.home.arpa`.
+- [ ] Give it a DHCP reservation on the router (see [Network](../README.md#network)). On macOS, set the network's **Private Wi-Fi Address** to **Fixed** (or Off) first and reserve the address it then shows; a Rotating address breaks the reservation.
+- [ ] Install Tailscale, sign in with the same account (on an always-on Mac use the `tailscaled` system daemon as in `hosts/mini/README.md`, not the app), and **disable key expiry** for the machine in the admin console (Machines → … → Disable key expiry). An expired key silently drops the node, and for devbox that takes down `*.home.arpa`.
 - [ ] Add the workstation's SSH public key to `~/.ssh/authorized_keys`, make SSH key-only, and add a `Host` entry with LAN-or-tailnet fallback to the workstation's `~/.ssh/config` (copy the pattern in `hosts/ssh_config.example`).
 - [ ] Check: `ssh <alias> true` from the workstation, on the LAN and over Tailscale.
 

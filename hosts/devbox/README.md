@@ -27,5 +27,6 @@ Headless Ubuntu box (2 cores / 4 threads, 8 GB, 1 TB HDD) on Wi-Fi (`wlp3s0`) at
 
 ## Notes
 
+- Tailscale comes from Tailscale's apt repository, with Tailscale's own auto-update on (`tailscale set --auto-update`).
 - `tailscale serve` changes need `sudo` here (no operator is set). The serve config (`serve_https` in `inventory.json`, applied by `scripts/expose-tailnet.sh`) forwards HTTPS 443 to Caddy, 8096/8081 to the media apps, and 8443/10000 to Langfuse and its signed attachment endpoint, all on `dev-linux.<tailnet>.ts.net`. Tailscale names its HTTPS routes after the machine's tailnet name, so renaming the machine strands the old routes; remove them with `sudo tailscale serve status --json`, edit, `sudo tailscale serve set-raw`.
 - Jellyfin transcoding is heavy for 2 cores; clients should direct-play where possible.
