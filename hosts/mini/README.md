@@ -37,7 +37,6 @@ The mini runs the open-source `tailscaled` as a system daemon, not the Tailscale
 - Join: `sudo tailscale up --auth-key=file:<key> --hostname=mac-mini --advertise-exit-node --accept-routes --operator=aravind-mac-mini`. The operator lets `tailscale` and `tailscale serve` run without sudo.
 - `/usr/local/bin/tailscale` is a symlink to the Homebrew CLI; the agent and `scripts/expose-tailnet.sh` call that path.
 - DNS: `tailscaled` writes `/etc/resolver/*` files ("Added by tailscaled") for the tailnet, split-DNS domains such as `home.arpa`, and MagicDNS reverse zones. Don't hand-edit them.
-- The mini can't reach its own tailnet IP or `https://mac-mini.<tailnet>.ts.net`; test serve routes from another node.
 - Upgrade: `brew upgrade tailscale && sudo launchctl kickstart -k system/com.tailscale.tailscaled`.
 
 ## T3 mobile notifications
