@@ -17,8 +17,8 @@ Host devbox
     UseKeychain yes
     SetEnv TERM=xterm-256color
 
-Match originalhost macmini exec "nc -z -G 1 192.168.0.132 22 >/dev/null 2>&1"
-    HostName 192.168.0.132
+Match originalhost macmini exec "nc -z -G 1 192.168.0.163 22 >/dev/null 2>&1"
+    HostName 192.168.0.163
 
 Host macmini
     HostName 100.85.3.99

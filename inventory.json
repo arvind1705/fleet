@@ -42,7 +42,7 @@
       "title": "Mac mini",
       "role": "Compute, agents",
       "os": "macos",
-      "lan_ip": "192.168.0.132",
+      "lan_ip": "192.168.0.163",
       "tailscale_ip": "100.85.3.99",
       "tailscale_name": "mac-mini",
       "ssh": "macmini",

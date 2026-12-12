@@ -34,6 +34,34 @@ Langfuse uses Tailscale Serve at `https://dev-linux.tail6f092f.ts.net:8443`.
 - **`*.local`**: published on the LAN by Avahi on devbox (`fleet-mdns.service`), for devices without Tailscale such as the TV.
 - The mini's fleet agent binds to loopback. T3 Code Nightly listens on port 3773 on all interfaces (network access enabled, `T3CODE_LAN=true`), so devbox reaches it directly on the tailnet (`tailnet_port_open`). Fleet manages the agent's Tailscale TCP route and the mini's direct HTTPS route.
 
+## Network
+
+Home LAN `192.168.0.0/24` behind a TP-Link Archer C6 (`192.168.0.1`), with an Archer C64 access point on the same network. Sign in to the router's admin page with the TP-Link ID. DHCP hands out `192.168.0.100`–`.199` with 2-hour leases; the fleet machines have reservations, which the router lists as "Permanent" leases:
+
+| Machine | LAN IP | Wi-Fi address used for the reservation |
+| --- | --- | --- |
+| devbox | `192.168.0.172` | Hardware MAC |
+| mini | `192.168.0.163` | macOS Private Wi-Fi Address, **Fixed** |
+| MacBook Air | `192.168.0.141` | macOS Private Wi-Fi Address, **Fixed** |
+| MacBook Pro | `192.168.0.115` | macOS Private Wi-Fi Address |
+
+A Fixed private address stays the same only while the Mac remembers the network. If a Mac forgets and rejoins the Wi-Fi, check its address in Wi-Fi → network → Details and update the reservation. MAC addresses are kept out of this public repo; the router's reservation list is the record.
+
+Which path traffic takes depends on the address used, not on where the machines are:
+
+- **LAN addresses** (`192.168.0.x`, `*.local`, the `ssh_config.example` LAN match) go straight over the home network.
+- **Tailnet addresses** (`100.x`, `*.home.arpa`, `*.ts.net`) go through Tailscale. At home the peers still connect `direct` (via the router's NAT, never a relay), so traffic stays in the house, encrypted. Devbox's Caddy reaches the mini this way.
+
+Tailscale per machine:
+
+| Machine | Build | Starts | Updates |
+| --- | --- | --- | --- |
+| devbox | `tailscaled` from Tailscale's apt repo | systemd at boot | Tailscale auto-update |
+| mini | Homebrew `tailscaled` as a root LaunchDaemon ([details](hosts/mini/README.md#tailscale)) | launchd at boot, before login | `brew upgrade tailscale` + restart the daemon |
+| MacBook Air | Tailscale app | at login | app auto-update |
+
+Tailscale admin console settings the fleet depends on: key expiry disabled for devbox and the mini, the mini's exit node approved, and the `home.arpa` split-DNS nameserver (above). Renaming a machine or changing its tailnet IP in the console strands its `tailscale serve` HTTPS routes; re-run `bin/fleet apply <node>`, and on the mini restart `tailscaled` if its outbound tailnet traffic stops.
+
 ## Layout
 
 ```
