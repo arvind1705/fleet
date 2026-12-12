@@ -15,10 +15,8 @@ Runs: T3 Code, Rex, and coding agents.
 | Tailnet ports | 9108 (agent), T3 Code over HTTPS (`https://mac-mini.<tailnet>.ts.net` -> 3773) | `tailscale serve`, persisted by Tailscale |
 | T3 Code for the edge proxy | 3773, reached directly (T3 listens on all interfaces) | T3 Code network access |
 
-For EasyCLIProxyAPI usage on the Fleet portal, store the management key on the mini in
-`~/.config/fleet/easycliproxy-management-key` with permissions `0600`. The agent reads
-the local management API about once a minute and reports only total successful and failed
-upstream attempts across listed credentials. These are runtime counters and can reset.
+The Fleet portal only health-checks EasyCLIProxyAPI (`GET /` on 127.0.0.1:8317). The agent
+never calls its management API: failed management requests get localhost IP-banned.
 
 ## Setting up a Mac like this one
 

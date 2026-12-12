@@ -298,12 +298,9 @@ function serviceCard(s) {
   const host = s.url ? new URL(s.url).host : s.name_host ? serviceHost(s) : '';
   const link = s.url || (host ? `http://${host}` : '');
   const res = !nodeDown && !slowStale(node) && h && h.resources ? ` · ${esc(h.resources.cpu)} · ${esc(h.resources.mem)}` : '';
-  const usage = !nodeDown && status === 'up' ? h.usage : null;
-  const usageLine = usage ? `<div class="svc-desc">Upstream attempts · ${usage.success.toLocaleString()} successful · ${usage.failed.toLocaleString()} failed</div>` : '';
   const content = `
     <div class="svc-top"><span class="svc-name"><span class="svc-icon" aria-hidden="true">${esc(s.name.slice(0, 1).toUpperCase())}</span>${esc(s.name)}</span><span class="badge">${esc(state.inv.nodes[s.node].title)}</span></div>
     <div class="svc-desc">${esc(s.desc)}</div>
-    ${usageLine}
     <div class="svc-meta">${host ? `<span class="url">${esc(host)}</span>` : ''}<span class="svc-status"><span class="dot ${status}"></span>${esc(label)}${res}</span></div>`;
   return link
     ? `<a class="svc" href="${esc(link)}" target="_blank" rel="noopener">${content}</a>`
