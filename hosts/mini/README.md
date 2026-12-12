@@ -2,7 +2,7 @@
 
 Headless Mac (Apple M-series, 24 GB, SSD) on Wi-Fi at `192.168.0.163` (DHCP reservation; see [Network](../../README.md#network)) and `100.85.3.99` on the tailnet (`mac-mini`). Real short username `aravind-mac-mini` (home `/Users/aravind-mac-mini`), with the login alias `aravind`.
 
-Runs: T3 Code, Rex, and coding agents.
+Runs: T3 Code, Rex, coding agents, EasyCLIProxyAPI (local CLI proxy on `127.0.0.1:8317`) and the kapitsa LLM server (`:18080`).
 
 ## What starts after a reboot
 
@@ -11,33 +11,47 @@ Runs: T3 Code, Rex, and coding agents.
 | Power | Boots after a power cut, never sleeps | `pmset autorestart 1`, `sleep 0` |
 | Login | Logs in automatically | Auto-login as `aravind-mac-mini` (needs FileVault off) |
 | Tailscale | `tailscaled` system daemon (Homebrew build), up before login | `/Library/LaunchDaemons/com.tailscale.tailscaled.plist`, state in `/var/db/tailscale` |
-| Apps at login | OrbStack, Rex, EasyCLIProxyAPI | Each app's "start at login" setting |
-| launchd agents | `local.fleet.agent`, `local.t3code.autostart`, `local.t3-mobile-publishing` | `~/Library/LaunchAgents` |
+| Apps at login | OrbStack, Rex, EasyCLIProxyAPI (its own `EasyCLIProxyAPI.plist` agent, `--autostart`) | Each app's "start at login" setting |
+| launchd agents | `local.fleet.agent` (`bin/fleet apply mini`), `local.t3code.autostart` and `local.kapitsa.serve` (`setup-macos.sh`), `local.t3-mobile-publishing` (`bin/fleet apply mini t3-alerts`) | `~/Library/LaunchAgents` |
 | Tailnet ports | 9108 (agent), T3 Code over HTTPS (`https://mac-mini.<tailnet>.ts.net` -> 3773) | `tailscale serve`, persisted by Tailscale |
-| T3 Code for the edge proxy | 3773, reached directly (T3 listens on all interfaces) | T3 Code network access |
+| T3 Code for the edge proxy | 3773, reached directly (T3 listens on all interfaces) | `T3CODE_LAN=true` in `~/.t3/service.env` (`setup-macos.sh`) |
 
 The Fleet portal only health-checks EasyCLIProxyAPI (`GET /` on 127.0.0.1:8317). The agent
 never calls its management API: failed management requests get localhost IP-banned.
 
 ## Setting up a Mac like this one
 
-1. **macOS:** create the user, turn FileVault **off**, set **Users & Groups → Automatically log in as** this user (needs the password, so it stays manual), and leave automatic macOS updates on.
-2. **Tailscale:** use the open-source daemon, not the app (see [Tailscale](#tailscale) below), then in the admin console **disable key expiry** and approve the exit node.
-3. **SSH key:** add the workstation's public key to `~/.ssh/authorized_keys`, and add an entry to the workstation's `~/.ssh/config` (see `../ssh_config.example`).
-4. **Baseline:** copy or clone this repo to `~/dev/fleet` and run `hosts/mini/setup-macos.sh` (key-only sshd, power settings, T3 Code launch agent).
-5. **Apps:** install OrbStack, Rex, T3 Code and anything else the node runs; enable start at login for OrbStack and Rex. Rex is reached over SSH and needs no further setup (`../../rex/README.md`).
-6. **Dotfiles:** clone `arvind1705/dotfiles` to `~/dev/dotfiles` and run `./install.sh --dotfiles`. Copy `~/.zsh/secrets.zsh` from the workstation by hand, never through Git.
-7. **Fleet:** `git clone https://github.com/arvind1705/fleet.git ~/dev/fleet`, put each stack's private `.env` in place (or let `stacks/setup-stacks.sh` generate them), add the node to `inventory.json` on the workstation, push, then `bin/fleet apply <node>` (agent and tailnet exposure).
+Run these in order on a fresh Mac. Steps marked *manual* need the GUI or a password.
+
+1. **macOS (manual):** create the admin user (short name `aravind-mac-mini`; add `aravind` as an alias in Users & Groups › Advanced Options). Turn FileVault **off**, set **Automatically log in as** this user, leave automatic macOS updates on.
+2. **Wi-Fi (manual):** join the home network, open Wi-Fi › network › Details, set **Private Wi-Fi Address** to **Fixed**, and reserve the address it shows on the router at `192.168.0.163` (see [Network](../../README.md#network)). Never turn Wi-Fi off remotely (see Notes).
+3. **SSH key:** add the workstation's public key to `~/.ssh/authorized_keys`, and add the `macmini` entry to the workstation's `~/.ssh/config` (see `../ssh_config.example`).
+4. **Homebrew and dotfiles:** install [Homebrew](https://brew.sh), clone `arvind1705/dotfiles` to `~/dev/dotfiles` and run `./install.sh --dotfiles` (shell config and the Brewfile). Copy `~/.zsh/secrets.zsh` from the workstation by hand, never through Git.
+5. **Fleet repo:** `git clone https://github.com/arvind1705/fleet.git ~/dev/fleet`.
+6. **Baseline:** `hosts/mini/setup-macos.sh`: Remote Login with key-only sshd, power (restart after power loss, never sleep, wake on LAN), the T3 Code launch agent, `T3CODE_LAN=true`, and the kapitsa agent when `kapitsa` is installed.
+7. **Tailscale:** `hosts/mini/setup-tailscale.sh <auth-key-file>` (see [Tailscale](#tailscale)). Don't install the Tailscale app. In the admin console: name it `mac-mini`, disable key expiry, approve the exit node. If its tailnet IP isn't `100.85.3.99`, either set that IP in the console or update `tailscale_ip` in `inventory.json`.
+8. **Apps (manual):**
+   - **T3 Code (Nightly)**, signed in; it starts at login through `local.t3code.autostart`.
+   - **Rex**, start at login on. It is reached over SSH and needs nothing else (`../../rex/README.md`).
+   - **OrbStack**, start at login on.
+   - **EasyCLIProxyAPI**, start at login on. Its config and credentials live in `~/Library/Application Support/com.cpa.gui` and are private: restore them from a backup or sign in again in the app. Fleet only health-checks `GET /` on `127.0.0.1:8317` and never uses its management key.
+   - **kapitsa** (optional, local LLM server): put the `kapitsa` binary in `/opt/homebrew/bin` and its flags in `~/.cache/kapitsa/serve.json`, then rerun `setup-macos.sh` to install `local.kapitsa.serve`. Logs: `~/Library/Logs/kapitsa.log`.
+9. **Fleet:** from the workstation, `bin/fleet apply mini` (agent and the tailnet serve routes for 9108 and T3 HTTPS), then `bin/fleet apply mini t3-alerts`, `bin/fleet apply devbox`, `bin/fleet status` and `bin/fleet check`.
+10. **Reboot test:** `sudo shutdown -r now`, then from devbox check that the mini is back on the tailnet and `bin/fleet check` passes.
+
+Optional headless tuning, done on this mini: Spotlight indexing off (`sudo mdutil -a -i off`), Apple Intelligence off, iCloud Photos and Desktop & Documents sync off (System Settings). `launchctl disable` of Apple agents does not survive a reboot, so use the settings instead.
 
 ## Tailscale
 
 The mini runs the open-source `tailscaled` as a system daemon, not the Tailscale app. The app only starts after login, turned itself off at launch, and needed a `tailscale up` helper to come back after a reboot.
 
+- `hosts/mini/setup-tailscale.sh [auth-key-file]` does all of this. It refuses to run while `Tailscale.app` is installed.
 - Install: `brew install --formula tailscale`, then a root LaunchDaemon `com.tailscale.tailscaled` running `/opt/homebrew/opt/tailscale/bin/tailscaled --statedir=/var/db/tailscale` (`RunAtLoad`, `KeepAlive`). Don't use `sudo brew services` (root-owned files in the Cellar) or the default state dir `/Library/Tailscale` (the app's).
 - Join: `sudo tailscale up --auth-key=file:<key> --hostname=mac-mini --advertise-exit-node --accept-routes --operator=aravind-mac-mini`. The operator lets `tailscale` and `tailscale serve` run without sudo.
 - `/usr/local/bin/tailscale` is a symlink to the Homebrew CLI; the agent and `scripts/expose-tailnet.sh` call that path.
 - DNS: `tailscaled` writes `/etc/resolver/*` files ("Added by tailscaled") for the tailnet, split-DNS domains such as `home.arpa`, and MagicDNS reverse zones. Don't hand-edit them.
 - Upgrade: `brew upgrade tailscale && sudo launchctl kickstart -k system/com.tailscale.tailscaled`.
+- Migrating from the app (as done on 2026-12-12): back up `tailscale serve status --json`; remove any `tailscale up` helper agent; `tailscale down`; quit the app and turn off its start at login; delete `/Applications/Tailscale.app`; run `setup-tailscale.sh`; in the console delete the old machine, rename the new one and restore its IP; `sudo launchctl kickstart -k system/com.tailscale.tailscaled` (outbound tailnet traffic stalls after a live IP change); `bin/fleet apply mini`. The app's system extension stays listed in `systemextensionsctl list` but is inert.
 
 ## T3 mobile notifications
 

@@ -1,6 +1,6 @@
 # devbox (edge and media node)
 
-Headless Ubuntu box (2 cores / 4 threads, 8 GB, 1 TB HDD) on Wi-Fi (`wlp3s0`) at `192.168.0.172` (DHCP reservation) and `100.109.219.37` on the tailnet (`devbox`). User `aravind` has passwordless sudo.
+Headless Ubuntu box (2 cores / 4 threads, 8 GB, 1 TB HDD) on Wi-Fi (`wlp3s0`) at `192.168.0.172` (DHCP reservation) and `100.109.219.37` on the tailnet (`devbox`). User `aravind` has passwordless sudo (`/etc/sudoers.d/90-aravind-nopasswd`).
 
 ## What starts after a reboot
 
@@ -10,7 +10,7 @@ Headless Ubuntu box (2 cores / 4 threads, 8 GB, 1 TB HDD) on Wi-Fi (`wlp3s0`) at
 | Media | `stack@media-server` (Jellyfin, qBittorrent; containers `unless-stopped`) |
 | Tracing | [`stack@langfuse`](../../stacks/langfuse/README.md) (shared Langfuse and its datastores) |
 | Network and security | `tailscaled`, `ssh` (key-only), `media-lan-filter` (iptables `MEDIA-LAN` in `DOCKER-USER`; `netfilter-persistent` is disabled so no stale snapshot is restored), `avahi-daemon`, `wifi-powersave-off` |
-| System | `docker`, `zswap-enable`, `unattended-upgrades`, plus Ubuntu defaults |
+| System | `docker`, `zswap-enable`, `unattended-upgrades`, `devbox-display-off.timer` (panel off 10 minutes after boot), plus Ubuntu defaults |
 | Rex | Personal server for `aravind`: `systemctl --user` `rex.socket` (socket-activated, lingering on), enabled at boot (`systemctl --user enable rex.service`). Local sockets only; clients connect with `ssh://devbox` (see `rex/README.md`). The packaged system `rex.service` and `rex-login-server.service` (account `rex`) are disabled; nothing used them. |
 
 ## Layout on the host
@@ -23,7 +23,26 @@ Headless Ubuntu box (2 cores / 4 threads, 8 GB, 1 TB HDD) on Wi-Fi (`wlp3s0`) at
 
 ## Setup from scratch
 
-`hosts/devbox/system/setup-system.sh`, install Docker, Caddy, Avahi, dnsmasq (`dnsmasq-base` is enough) and Tailscale (disable key expiry), run `stacks/setup-stacks.sh`, then `bin/fleet apply devbox` from the workstation and add the Tailscale split-DNS nameserver (see the main README).
+Ubuntu Server (26.04 LTS), installed with user `aravind` and OpenSSH. Everything below is idempotent; run it in order.
+
+1. **Network (console, manual):** join the home Wi-Fi in `/etc/netplan/00-installer-config.yaml` (`wifis: wlp3s0: access-points: <SSID>: password: …`, `dhcp4: true`) and `sudo netplan apply`. The password stays on the machine. Then add the router reservation for the Wi-Fi MAC at `192.168.0.172` (see [Network](../../README.md#network)).
+2. **SSH key:** add the workstation's public key to `~/.ssh/authorized_keys` (the next step makes SSH key-only).
+3. **Packages:**
+   ```bash
+   sudo apt install -y docker.io docker-compose-v2 avahi-daemon dnsmasq-base iw jq python3 iptables-persistent
+   sudo usermod -aG docker "$USER"            # log out and back in
+   # Caddy from its stable apt repo: https://caddyserver.com/docs/install#debian-ubuntu-raspbian
+   ```
+   Keep `netfilter-persistent` disabled (`sudo systemctl disable netfilter-persistent`); `media-lan-filter` builds the rules at boot.
+4. **Tailscale:** `curl -fsSL https://tailscale.com/install.sh | sh` (adds Tailscale's apt repo), `sudo tailscale up`, `sudo tailscale set --auto-update`. In the admin console name the machine `dev-linux`, disable key expiry, and add the `home.arpa` split-DNS nameserver (its tailnet IP, see the main README). If the tailnet IP changes, update `tailscale_ip` in `inventory.json`.
+5. **Repos:** copy or clone this repo to `~/dev/fleet` and the dotfiles to `~/dev/dotfiles` (`./install.sh --dotfiles`).
+6. **System baseline:** `hosts/devbox/system/setup-system.sh` (headless logind, key-only SSH, Wi-Fi powersave off, unattended upgrades, media LAN filter, sysctl, network-online wait, zswap, display-off timer, passwordless sudo).
+7. **Stacks:** `stacks/setup-stacks.sh` (data dirs, private `.env` files, `stack@<name>` units). Restore `~/data/media` from backup if you have one.
+8. **Rex:** install the `rex` package (its apt source is `/etc/apt/sources.list.d/rex.sources`), then `systemctl --user enable --now rex.socket rex.service` and `loginctl enable-linger "$USER"` (see `rex/README.md`).
+9. **Fleet:** from the workstation, `bin/fleet apply devbox` (edge, agent, tailnet serve routes), then `bin/fleet status` and `bin/fleet check`.
+10. **Convenience:** `~/infra/Makefile` wraps `stacks/stacks.sh` (`up`, `down`, `restart`, `status`, `health`, `logs`, each calling `~/dev/fleet/stacks/stacks.sh <target> $(STACK)`).
+
+Outside the fleet: a personal `systemctl --user` `opencode.service` (`opencode serve --service`) runs here for coding tools; recreate it from OpenCode's own docs if needed. `cloudflared` is installed from its apt repo but unused.
 
 ## Notes
 

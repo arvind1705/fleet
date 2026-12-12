@@ -1,0 +1,2 @@
+# Passwordless sudo for the fleet admin user (bin/fleet and agents run sudo -n).
+__USER__ ALL=(ALL:ALL) NOPASSWD: ALL

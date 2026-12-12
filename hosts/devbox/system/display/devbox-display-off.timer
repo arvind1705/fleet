@@ -1,0 +1,10 @@
+[Unit]
+Description=Turn off devbox display 10 minutes after boot
+
+[Timer]
+OnBootSec=10min
+AccuracySec=1s
+Unit=devbox-display-off.service
+
+[Install]
+WantedBy=timers.target
