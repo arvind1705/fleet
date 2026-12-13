@@ -80,6 +80,7 @@ hosts/ssh_config.example  workstation SSH aliases (LAN, falling back to Tailscal
 rex/                      how Rex clients connect over SSH
 t3/desk-alerts/           MacBook Air presence, mini receiver and iPhone notification setup
 docs/onboarding.md        checklist for adding a machine or handing the fleet to an agent
+docs/kapitsa.md           removed local LLM server on the mini: how to set it up again
 scripts/                  inv.py (inventory queries), expose-tailnet.sh, validate.sh
 ```
 
