@@ -29,6 +29,9 @@ for n, v in nodes.items():
     for st in v.get("stacks", []) + v.get("controls", []):
         import os
         assert os.path.isfile("stacks/%s/compose.yaml" % st), "%s: no stack %s" % (n, st)
+if inv.get("monitoring"):
+    for n, v in nodes.items():
+        assert isinstance(v.get("cpu_threads"), int), "%s: monitoring needs cpu_threads" % n
 print("inventory ok")
 PY
 

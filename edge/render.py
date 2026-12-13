@@ -3,6 +3,7 @@
 
 Usage: render.py [OUT_DIR]   (default: <repo>/build/edge)
 """
+import base64
 import json
 import os
 import sys
@@ -50,6 +51,13 @@ def caddyfile(inv):
         target = "127.0.0.1" if name == edge else node["tailscale_ip"]
         out.append("\thandle_path /api/nodes/%s/* {" % name)
         out.append("\t\treverse_proxy %s:%d" % (target, node["agent_port"]))
+        out.append("\t}")
+    status = monitoring_status(inv)
+    if status:
+        # Gatus's read-only API, for the portal's 24-hour uptime column.
+        out.append("\thandle_path /api/status/* {")
+        out.append("\t\trewrite * /api{path}")
+        out.append("\t\treverse_proxy %s" % status["upstream"])
         out.append("\t}")
     out.append("\thandle {")
     out.append("\t\troot * /srv/fleet-portal")
@@ -135,6 +143,37 @@ def portal_inventory(inv):
     return json.dumps({"domain": inv["domain"], "nodes": nodes, "services": services}, indent=2) + "\n"
 
 
+def monitoring_status(inv):
+    """The Gatus service when monitoring runs on the edge, else None."""
+    if inv.get("monitoring", {}).get("node") != edge_node(inv):
+        return None
+    return next((s for s in inv["services"] if s["id"] == "status"), None)
+
+
+def gatus_ui(inv, status):
+    """Make the status page look like the portal: same mark, tabs and tokens."""
+    dom = inv["domain"]
+    portal = "http://%s.%s/" % (inv["portal"]["names"][0], dom)
+    with open(os.path.join(ROOT, "portal", "favicon.svg"), "rb") as f:
+        logo = "data:image/svg+xml;base64," + base64.b64encode(f.read()).decode()
+    css = ""
+    for path in (("portal", "fleet.css"), ("edge", "gatus.css")):
+        with open(os.path.join(ROOT, *path)) as f:
+            css += f.read() + "\n"
+    return {
+        "title": "Fleet · Status",
+        "header": "Fleet",
+        "logo": logo,
+        "link": portal,
+        "buttons": [{"name": "Overview", "link": portal},
+                    {"name": "Status", "link": "http://%s.%s/" % (status["name_host"], dom)}],
+        "dashboard-heading": "Status",
+        "dashboard-subheading": "Check history for every machine and service. Alerts go to ntfy.",
+        "default-sort-by": "group",
+        "custom-css": css,
+    }
+
+
 def gatus_config(inv):
     """Gatus checks and ntfy alerts for the whole fleet, as JSON (valid YAML).
 
@@ -162,6 +201,10 @@ def gatus_config(inv):
             ep["alerts"] = alerts(failures, desc)
         return ep
 
+    def agent_url(node):
+        # fleet.local is in the edge's /etc/hosts, so this does not depend on DNS.
+        return "http://%s.local/api/nodes/%s/system" % (inv["portal"]["local_names"][0], node)
+
     endpoints = []
     for s in inv["services"]:
         if not s.get("monitor", True):
@@ -178,7 +221,7 @@ def gatus_config(inv):
             endpoints.append(endpoint(s["name"], group, url, ["[STATUS] < 400"], alert=alert))
         else:
             endpoints.append(endpoint(
-                s["name"], group, "http://127.0.0.1/api/nodes/%s/system" % s["node"],
+                s["name"], group, agent_url(s["node"]),
                 ["[STATUS] == 200", "[BODY].services.%s.status == up" % s["id"]], alert=alert,
                 desc="checked by the %s agent at %s" % (s["node"], s["upstream"])))
         for extra in s.get("checks", []):
@@ -188,23 +231,28 @@ def gatus_config(inv):
 
     for name, node in inv["nodes"].items():
         lim = dict(mon["defaults"], **mon.get("nodes", {}).get(name, {}))
-        url = "http://127.0.0.1/api/nodes/%s/system" % name
-        endpoints.append(endpoint("%s health" % node["title"], node["title"], url, [
+        url = agent_url(name)
+        endpoints.append(endpoint("Resources", node["title"], url, [
             "[STATUS] == 200",
             "[BODY].disk.percent < %s" % lim["disk_percent"],
             "[BODY].memory.percent < %s" % lim["memory_percent"],
             "[BODY].memory.swap_percent < %s" % lim["swap_percent"],
             "[BODY].tailscale.backend_state == Running",
         ], interval="2m", failures=2))
-        endpoints.append(endpoint("%s CPU" % node["title"], node["title"], url, [
-            "[BODY].cpu.percent < %s" % lim["cpu_percent"],
-        ], failures=lim["cpu_minutes"], desc="CPU above %s%% for %s minutes" % (lim["cpu_percent"], lim["cpu_minutes"])))
+        # The 5-minute load average, sampled every 5 minutes: short spikes neither
+        # alert nor show as failed checks; sustained load past ~85% of the
+        # machine's threads alerts after load_minutes.
+        load = round(node["cpu_threads"] * lim["load_per_thread"], 1)
+        endpoints.append(endpoint("CPU load", node["title"], url, [
+            "[BODY].cpu.load[1] < %s" % load,
+        ], interval="5m", failures=max(1, lim["load_minutes"] // 5),
+            desc="5-minute load above %s for %s minutes" % (load, lim["load_minutes"])))
 
     host, port = status["upstream"].rsplit(":", 1)
     cfg = {
         "web": {"address": host, "port": int(port)},
         "storage": {"type": "sqlite", "path": "/data/data.db"},
-        "ui": {"title": "Fleet status", "header": "Fleet status"},
+        "ui": gatus_ui(inv, status),
         "alerting": {"ntfy": {
             "url": "http://%s" % ntfy["upstream"],
             "topic": mon["ntfy_topic"],
@@ -227,7 +275,7 @@ def main():
         "mdns-hosts": mdns_hosts(inv),
         "inventory.json": portal_inventory(inv),
     }
-    if inv.get("monitoring", {}).get("node") == edge_node(inv):
+    if monitoring_status(inv):
         files["gatus.yaml"] = gatus_config(inv)
     for name, body in files.items():
         with open(os.path.join(out, name), "w") as f:
