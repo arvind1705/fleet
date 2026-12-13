@@ -29,10 +29,14 @@ in the Langfuse UI. Set `LANGFUSE_HOST` (or the client's `LANGFUSE_BASE_URL`),
 configuration.
 
 Verify that a test trace appears in Fleet Traces and that an attachment can
-be uploaded and retrieved. The six containers have just under 5 GiB of combined
-memory limits. ClickHouse limits query and merge parallelism on devbox and
+be uploaded and retrieved. The six containers have just under 6 GiB of combined
+memory limits. ClickHouse limits query and merge parallelism on devbox,
+uses vertical merges (one column at a time) and
 disables high-volume diagnostic logging while retaining query, part and error
-logs. The old `system.metric_log` repeatedly failed merges with
+logs. With horizontal merges and a 2 GiB limit, `events_full` merges hit
+`MEMORY_LIMIT_EXCEEDED` and retried endlessly, pinning a core (December 2026).
+The old `system.trace_log` and `system.text_log` tables left over from before
+those logs were disabled were dropped then. The old `system.metric_log` repeatedly failed merges with
 `MEMORY_LIMIT_EXCEEDED`, even after metric logging was disabled. On devbox it
 was detached with `DETACH TABLE system.metric_log PERMANENTLY` so it stays
 offline across restarts. The archived data remains in the ClickHouse volume
