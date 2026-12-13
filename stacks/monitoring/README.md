@@ -15,12 +15,18 @@ The Gatus config is generated from `inventory.json` by `edge/render.py` and inst
 |---|---|---|
 | Each service, at the URL people use (`url`, else `http://<name_host>.home.arpa`) plus its extra `checks` URLs | inventory `services` | 3 failed checks (3 minutes) |
 | Services with no such URL (e.g. EasyCLIProxyAPI) | the node's fleet agent reports the service as `up` | 3 minutes |
-| `<node> health`: agent reachable, disk, memory, swap, Tailscale running | `/api/nodes/<node>/system` | 2 failed checks (4 minutes) |
-| `<node> CPU`: total CPU above the limit | same | 30 failed checks (30 minutes) |
+| `Resources` (per machine): agent reachable, disk, memory, swap, Tailscale running | `/api/nodes/<node>/system` via `fleet.local` | 2 failed checks (4 minutes) |
+| `CPU load` (per machine): 5-minute load average above 85% of `cpu_threads`, checked every 5 minutes | same | 6 failed checks (30 minutes) |
 
-Limits are in `inventory.json` under `monitoring.defaults`, with per-node overrides in `monitoring.nodes` (devbox alerts above 75% CPU). Services marked `optional` are shown but do not alert; `"monitor": false` leaves a service out. Recoveries are announced too.
+Limits are in `inventory.json` under `monitoring.defaults`, with per-node overrides in `monitoring.nodes`; each node's `cpu_threads` sets its load limit (devbox 3.4, mini 10.2). The load average smooths short spikes, so a brief burst neither alerts nor shows as a failed check. Services marked `optional` are shown but do not alert; `"monitor": false` leaves a service out. Recoveries are announced too.
 
-Limits: a total-CPU check would not have caught the December 2026 ClickHouse merge loop (one of four threads busy, about 45% total). Nothing alerts if devbox itself is down or offline, because both Gatus and ntfy run there. Notice that by the status page or the portal not loading.
+Limits: the load check would not have caught the December 2026 ClickHouse merge loop (one busy thread, load about 1.9 on devbox). Nothing alerts if devbox itself is down or offline, because both Gatus and ntfy run there. Notice that by the status page or the portal not loading.
+
+## Look and the portal
+
+The status page shares the portal's design. `edge/render.py` puts `portal/fleet.css` (colour tokens, light and dark) and `edge/gatus.css` (overrides for Gatus's own markup) into `ui.custom-css`, and sets the fleet mark, an **Overview** / **Status** header and group sorting. Gatus starts each machine's group collapsed, showing a tick or a count of failing checks; the browser remembers which groups you open. `edge/gatus.css` targets Gatus's markup, so check the page after changing the image tag.
+
+Caddy proxies Gatus's read-only API under `/api/status/` on the portal's names. The portal uses it for the 24-hour uptime column.
 
 ## Install
 

@@ -1,0 +1,84 @@
+/* Gatus status page in the fleet style. edge/render.py appends this after
+ * portal/fleet.css and puts both into Gatus's ui.custom-css.
+ *
+ * Gatus loads custom CSS before its own stylesheet, so every rule here uses
+ * `html` or `html:root` to win on specificity. Gatus picks light or dark itself
+ * (system setting, or its own toggle) by adding `dark` to <html>, so the fleet
+ * tokens are set per class here rather than by the media query in fleet.css.
+ * Selectors target Gatus's markup: check the page after changing the image tag. */
+
+html:root:not(.dark) {
+  --bg: #fafafa; --surface: #ffffff; --sunken: #f4f4f5;
+  --text: #18181b; --faint: #a1a1aa;
+  --ok: #16a34a; --warn: #d97706; --down: #dc2626; --idle: #a1a1aa; --track: #ececef;
+  /* Gatus (shadcn) colour variables, as "H S% L%". */
+  --background: 0 0% 98%; --foreground: 240 6% 10%;
+  --card: 0 0% 100%; --card-foreground: 240 6% 10%;
+  --popover: 0 0% 100%; --popover-foreground: 240 6% 10%;
+  --primary: 240 6% 10%; --primary-foreground: 0 0% 98%;
+  --secondary: 240 5% 96%; --secondary-foreground: 240 6% 10%;
+  --muted: 240 5% 96%; --muted-foreground: 240 4% 46%;
+  --accent: 240 5% 96%; --accent-foreground: 240 6% 10%;
+  --destructive: 0 72% 51%; --destructive-foreground: 0 0% 98%;
+  --border: 240 6% 90%; --input: 240 6% 90%; --ring: 243 75% 59%;
+  --radius: 0.5rem;
+}
+html:root.dark {
+  --bg: #0c0c0e; --surface: #141417; --sunken: #1a1a1e;
+  --text: #ececef; --faint: #6c6c75;
+  --ok: #3fb950; --warn: #d29922; --down: #f85149; --idle: #5c5c66; --track: #232328;
+  --background: 240 8% 5%; --foreground: 240 9% 93%;
+  --card: 240 7% 8%; --card-foreground: 240 9% 93%;
+  --popover: 240 7% 8%; --popover-foreground: 240 9% 93%;
+  --primary: 240 9% 93%; --primary-foreground: 240 8% 5%;
+  --secondary: 240 7% 11%; --secondary-foreground: 240 9% 93%;
+  --muted: 240 7% 11%; --muted-foreground: 240 5% 63%;
+  --accent: 240 7% 11%; --accent-foreground: 240 9% 93%;
+  --destructive: 3 93% 63%; --destructive-foreground: 240 8% 5%;
+  --border: 240 6% 16%; --input: 240 6% 16%; --ring: 239 89% 76%;
+}
+/* shadcn names collide with the fleet's --border, --muted and --accent, which
+ * Gatus needs as HSL triplets. Fleet rules below use the hex values directly. */
+
+html body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+
+/* Status colours: one green, amber and red, flat. */
+html .bg-green-400, html .bg-green-500, html .bg-green-600, html .bg-green-700 { background-color: var(--ok); }
+html .bg-red-400, html .bg-red-500, html .bg-red-600, html .bg-red-700 { background-color: var(--down); }
+html .bg-yellow-400, html .bg-yellow-500 { background-color: var(--warn); }
+html .text-green-400, html .text-green-500, html .text-green-600, html .text-green-700, html .text-green-800, html .text-emerald-800 { color: var(--ok); }
+html .text-red-300, html .text-red-400, html .text-red-500, html .text-red-600, html .text-red-700, html .text-red-800 { color: var(--down); }
+html .text-yellow-600, html .text-yellow-700 { color: var(--warn); }
+html .border-green-200, html .border-green-500, html .border-green-600 { border-color: var(--ok); }
+html .border-red-200, html .border-red-500, html .border-red-600 { border-color: var(--down); }
+html .bg-green-50 { background-color: color-mix(in srgb, var(--ok) 10%, transparent); }
+html .bg-red-50, html .bg-red-100, html .bg-red-900 { background-color: color-mix(in srgb, var(--down) 12%, transparent); }
+html .bg-yellow-50 { background-color: color-mix(in srgb, var(--warn) 12%, transparent); }
+
+/* No shadows or lift; flat cards with a 1px border. */
+html [class*="shadow"] { box-shadow: none !important; }
+html [class*="hover:scale"]:hover { transform: none !important; }
+
+/* Gatus branding: the footer holds only the credit and the GitHub link. */
+html #social, html footer { display: none !important; }
+
+/* Same column width and header as the portal (1080px, 56px bar, 22px mark). */
+html .container.max-w-7xl { max-width: 1080px; }
+html header { background: hsl(var(--background)) !important; backdrop-filter: none !important; }
+html header > .container { padding-top: 0; padding-bottom: 0; }
+html header > .container > div { height: 56px; }
+html header .w-12.h-12 { width: 22px; height: 22px; }
+html header a.gap-3 { gap: 10px; }
+html header h1.text-2xl { font-size: 15px; line-height: 1; font-weight: 600; letter-spacing: 0; }
+html header h1 + p { display: none; }
+html header nav { gap: 2px; }
+html header nav a { padding: 6px 10px; font-size: 13.5px; font-weight: 400; color: hsl(var(--muted-foreground)); }
+html header nav a:hover { color: hsl(var(--foreground)); }
+html header nav a[href*="//status."] { color: hsl(var(--foreground)); background: hsl(var(--secondary)); font-weight: 550; }
+
+/* Quieter headings: the page title reads like the portal's section labels. */
+html main .py-8 { padding-top: 24px; }
+html main h1.text-4xl { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+html main h1.text-4xl + p { font-size: 13px; margin-top: 2px; }
+html .endpoint-group-header { padding: 12px 16px; }
+html .endpoint-group-header h2 { font-size: 15px; font-weight: 600; }

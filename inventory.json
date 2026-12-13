@@ -38,7 +38,8 @@
         "8443": 3005,
         "10000": 9090,
         "8444": 8090
-      }
+      },
+      "cpu_threads": 4
     },
     "mini": {
       "title": "Mac mini",
@@ -54,7 +55,8 @@
       "controls": [],
       "serve_https": {
         "443": 3773
-      }
+      },
+      "cpu_threads": 12
     }
   },
   "services": [
@@ -159,13 +161,9 @@
       "disk_percent": 85,
       "memory_percent": 90,
       "swap_percent": 80,
-      "cpu_percent": 85,
-      "cpu_minutes": 30
+      "load_per_thread": 0.85,
+      "load_minutes": 30
     },
-    "nodes": {
-      "devbox": {
-        "cpu_percent": 75
-      }
-    }
+    "nodes": {}
   }
 }
