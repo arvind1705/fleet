@@ -28,11 +28,11 @@ Run these in order on a fresh Mac. Steps marked *manual* need the GUI or a passw
 3. **SSH key:** add the workstation's public key to `~/.ssh/authorized_keys`, and add the `macmini` entry to the workstation's `~/.ssh/config` (see `../ssh_config.example`).
 4. **Homebrew and dotfiles:** install [Homebrew](https://brew.sh), clone `arvind1705/dotfiles` to `~/dev/dotfiles` and run `./install.sh --dotfiles` (shell config and the Brewfile). Copy `~/.zsh/secrets.zsh` from the workstation by hand, never through Git.
 5. **Fleet repo:** `git clone https://github.com/arvind1705/fleet.git ~/dev/fleet`.
-6. **Baseline:** `hosts/mini/setup-macos.sh`: Remote Login with key-only sshd, power (restart after power loss, never sleep, wake on LAN), the T3 Code launch agent, `T3CODE_LAN=true`, and the kapitsa agent when `kapitsa` is installed.
+6. **Baseline:** `hosts/mini/setup-macos.sh`: Remote Login with key-only sshd, power (restart after power loss, never sleep, wake on LAN), the T3 Code launch agent, `T3CODE_LAN=true`, the Rex config link, and the kapitsa agent when `kapitsa` is installed.
 7. **Tailscale:** `hosts/mini/setup-tailscale.sh <auth-key-file>` (see [Tailscale](#tailscale)). Don't install the Tailscale app. In the admin console: name it `mac-mini`, disable key expiry, approve the exit node. If its tailnet IP isn't `100.85.3.99`, either set that IP in the console or update `tailscale_ip` in `inventory.json`.
 8. **Apps (manual):**
    - **T3 Code (Nightly)**, signed in; it starts at login through `local.t3code.autostart`.
-   - **Rex**, start at login on. It is reached over SSH and needs nothing else (`../../rex/README.md`).
+   - **Rex**, start at login on. It is reached over SSH (`../../rex/README.md`). `setup-macos.sh` links `~/.config/rex/init.lua` to `hosts/mini/rex/init.lua` (key bindings and the `kapitsa` action).
    - **OrbStack**, start at login on.
    - **EasyCLIProxyAPI**, start at login on. Its config and credentials live in `~/Library/Application Support/com.cpa.gui` and are private: restore them from a backup or sign in again in the app. Fleet only health-checks `GET /` on `127.0.0.1:8317` and never uses its management key.
    - **kapitsa** (optional, local LLM server): put the `kapitsa` binary in `/opt/homebrew/bin` and its flags in `~/.cache/kapitsa/serve.json`, then rerun `setup-macos.sh` to install `local.kapitsa.serve`. Logs: `~/Library/Logs/kapitsa.log`.
@@ -63,6 +63,7 @@ The mini uses a short-lived signal from the MacBook Air to decide when to publis
   `git push ssh://macmini/Users/aravind-mac-mini/dev/dotfiles main:refs/remotes/origin/main`, then `git reset --hard origin/main` on the mini after checking `git status`. The fleet clone pulls the public repo over HTTPS without credentials.
 - `sudo` on the mini needs the user's password.
 - Rex is reached over SSH only (`ssh://macmini`): no network listener, and Settings › Server › Tailscale › "Serve over Tailscale" stays off.
+- Rex config: `~/.config/rex/init.lua` is a symlink to `hosts/mini/rex/init.lua` in the fleet clone. Edit it here, push, `bin/fleet sync mini`, then `ssh macmini "'/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex' config reload"`. Its `kapitsa` action starts the launchd agent if `/health` fails (`rex do kapitsa`) or restarts it (`rex do kapitsa restart=true`).
 - macOS restarts for automatic updates; the setup above brings everything back.
 - The mini has no Ethernet, so Wi-Fi is its only link. Don't turn Wi-Fi off remotely: macOS keeps it off across reboots, and the mini comes back offline until someone runs `networksetup -setairportpower en1 on` at the console (this happened on 2026-12-12).
 - T3 Code sometimes comes up listening only on `127.0.0.1:3773` after a reboot (seen when Wi-Fi was off at login), which makes `t3.home.arpa` return 502 while `https://mac-mini.<tailnet>.ts.net` still works. Check with `lsof -nP -iTCP:3773 -sTCP:LISTEN`; quitting and reopening T3 restores the `*:3773` listener.
