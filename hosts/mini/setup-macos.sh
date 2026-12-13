@@ -25,6 +25,14 @@ echo "==> T3 Code listens on all interfaces (devbox reaches it on the tailnet)"
 mkdir -p "$HOME/.t3"
 grep -qx 'T3CODE_LAN=true' "$HOME/.t3/service.env" 2>/dev/null || echo 'T3CODE_LAN=true' >> "$HOME/.t3/service.env"
 
+echo "==> Rex config: ~/.config/rex/init.lua -> $DIR/rex/init.lua"
+mkdir -p "$HOME/.config/rex"
+rex_cfg="$HOME/.config/rex/init.lua"
+if [[ -e "$rex_cfg" && ! -L "$rex_cfg" ]]; then mv "$rex_cfg" "$rex_cfg.bak-$(date +%Y%m%d%H%M%S)"; fi
+ln -sfn "$DIR/rex/init.lua" "$rex_cfg"
+rex_cli="/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex"
+if [[ -x "$rex_cli" ]]; then "$rex_cli" --autostart=false config reload 2>/dev/null || true; fi
+
 if [[ -x /opt/homebrew/bin/kapitsa ]]; then
   echo "==> kapitsa LLM server at login (flags in ~/.cache/kapitsa/serve.json)"
   sed "s#__HOME__#$HOME#g" "$DIR/launchd/local.kapitsa.serve.plist" > "$HOME/Library/LaunchAgents/local.kapitsa.serve.plist"
