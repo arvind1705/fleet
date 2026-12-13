@@ -36,6 +36,16 @@ if changed "$DIR/dns/fleet-dns.service" /etc/systemd/system/fleet-dns.service; t
   sudo install -m 0644 "$DIR/dns/fleet-dns.service" /etc/systemd/system/; dns_changed=1
 fi
 
+if [[ -f "$OUT/gatus.yaml" ]]; then
+  echo "==> Health checks (Gatus config)"
+  # The monitoring stack mounts this directory; Gatus reloads the file when it changes.
+  sudo install -d -m 0755 /etc/fleet/gatus
+  if changed "$OUT/gatus.yaml" /etc/fleet/gatus/config.yaml; then
+    sudo install -m 0644 "$OUT/gatus.yaml" /etc/fleet/gatus/config.yaml
+    echo "    updated"
+  fi
+fi
+
 echo "==> LAN mDNS"
 mdns_changed=0
 if changed "$OUT/mdns-hosts" /etc/fleet/mdns-hosts; then

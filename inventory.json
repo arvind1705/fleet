@@ -25,7 +25,8 @@
       "agent_port": 9108,
       "stacks": [
         "media-server",
-        "langfuse"
+        "langfuse",
+        "monitoring"
       ],
       "controls": [
         "media-server"
@@ -35,7 +36,8 @@
         "8081": "192.168.0.172:8081",
         "8096": "192.168.0.172:8096",
         "8443": 3005,
-        "10000": 9090
+        "10000": 9090,
+        "8444": 8090
       }
     },
     "mini": {
@@ -122,6 +124,48 @@
       "checks": [
         "https://mac-mini.tail6f092f.ts.net/"
       ]
+    },
+    {
+      "id": "status",
+      "name": "Status",
+      "desc": "Health checks and history (Gatus)",
+      "node": "devbox",
+      "name_host": "status",
+      "upstream": "127.0.0.1:8085",
+      "health": "/health",
+      "containers": [
+        "gatus"
+      ],
+      "stack": "monitoring"
+    },
+    {
+      "id": "ntfy",
+      "name": "ntfy",
+      "desc": "Fleet alerts to the phone over Tailscale",
+      "node": "devbox",
+      "url": "https://dev-linux.tail6f092f.ts.net:8444",
+      "upstream": "127.0.0.1:8090",
+      "health": "/v1/health",
+      "containers": [
+        "ntfy"
+      ],
+      "stack": "monitoring"
     }
-  ]
+  ],
+  "monitoring": {
+    "node": "devbox",
+    "ntfy_topic": "fleet",
+    "defaults": {
+      "disk_percent": 85,
+      "memory_percent": 90,
+      "swap_percent": 80,
+      "cpu_percent": 85,
+      "cpu_minutes": 30
+    },
+    "nodes": {
+      "devbox": {
+        "cpu_percent": 75
+      }
+    }
+  }
 }

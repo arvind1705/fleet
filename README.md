@@ -4,7 +4,7 @@ Configuration and tooling for the home machines, managed from the MacBook Air. P
 
 | Machine | Hardware | Role | Runs |
 | --- | --- | --- | --- |
-| **devbox** (Linux, `ssh devbox`) | 2 cores / 4 threads, 8 GB, 1 TB HDD | Always-on edge and storage | Caddy, tailnet DNS, mDNS, fleet portal, media stack (Jellyfin, qBittorrent), shared Langfuse |
+| **devbox** (Linux, `ssh devbox`) | 2 cores / 4 threads, 8 GB, 1 TB HDD | Always-on edge and storage | Caddy, tailnet DNS, mDNS, fleet portal, media stack (Jellyfin, qBittorrent), shared Langfuse, monitoring (Gatus, ntfy) |
 | **mini** (macOS, `ssh macmini`) | Apple M-series, 24 GB, SSD | Compute | T3 Code, coding agents |
 
 Rule of thumb: anything CPU- or memory-heavy goes on the mini; devbox keeps light, always-on, disk-bound jobs.
@@ -12,6 +12,8 @@ Rule of thumb: anything CPU- or memory-heavy goes on the mini; devbox keeps ligh
 The Air and mini share an [iPhone notification policy for T3 agents](t3/desk-alerts/README.md).
 
 Fleet's [shared Langfuse stack](stacks/langfuse/README.md) runs independently on devbox.
+
+[Monitoring](stacks/monitoring/README.md) on devbox checks every service and node from the inventory and sends alerts to the phone through ntfy.
 
 `inventory.json` is the single source of truth: nodes, which stacks each runs, and every service with its node, name and health check. The edge config, the portal and the agents are all generated from or read it.
 
@@ -25,8 +27,9 @@ All names resolve to devbox, which proxies each one to the machine that runs it 
 | Jellyfin | `http://jellyfin.home.arpa` | `http://jellyfin.local` |
 | qBittorrent | `http://qbittorrent.home.arpa` | `http://qbittorrent.local` |
 | T3 Code | `http://t3.home.arpa` | `http://t3.local` |
+| Status (Gatus) | `http://status.home.arpa` | `http://status.local` |
 
-Langfuse uses Tailscale Serve at `https://dev-linux.tail6f092f.ts.net:8443`.
+Langfuse uses Tailscale Serve at `https://dev-linux.tail6f092f.ts.net:8443`, and ntfy at `https://dev-linux.tail6f092f.ts.net:8444`.
 
 `mini.home.arpa` and `devbox.home.arpa` point straight at each machine's tailnet IP.
 
@@ -68,7 +71,7 @@ Tailscale admin console settings the fleet depends on: key expiry disabled for d
 inventory.json            nodes, stacks, services
 bin/fleet                 workstation CLI: sync, apply, status, stacks
 agent/                    fleet-agent.py (Linux + macOS telemetry), systemd unit, launchd plist, installer
-edge/                     devbox role: render.py -> Caddyfile, dnsmasq.conf, mDNS names; setup-edge.sh
+edge/                     devbox role: render.py -> Caddyfile, dnsmasq.conf, mDNS names, Gatus checks; setup-edge.sh
 portal/                   the fleet dashboard (static; reads /inventory.json and /api/nodes/<node>/system)
 stacks/                   Docker Compose stacks, stacks.sh, setup-stacks.sh, stack@.service
 hosts/devbox/             devbox notes (README) and OS hardening in system/ (logind, ssh, wifi, apt, sysctl, zswap, media LAN filter)
