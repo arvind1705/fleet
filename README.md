@@ -58,9 +58,9 @@ Tailscale per machine:
 | --- | --- | --- | --- |
 | devbox | `tailscaled` from Tailscale's apt repo | systemd at boot | Tailscale auto-update |
 | mini | Homebrew `tailscaled` as a root LaunchDaemon ([details](hosts/mini/README.md#tailscale)) | launchd at boot, before login | `brew upgrade tailscale` + restart the daemon |
-| MacBook Air | Tailscale app | at login | app auto-update |
+| MacBook Air | Homebrew `tailscaled` as a root LaunchDaemon ([details](hosts/air/README.md#tailscale)) | launchd at boot, before login | `brew upgrade tailscale` + restart the daemon |
 
-Tailscale admin console settings the fleet depends on: key expiry disabled for devbox and the mini, the mini's exit node approved, and the `home.arpa` split-DNS nameserver (above). Renaming a machine or changing its tailnet IP in the console strands its `tailscale serve` HTTPS routes; re-run `bin/fleet apply <node>`, and on the mini restart `tailscaled` if its outbound tailnet traffic stops.
+Tailscale admin console settings the fleet depends on: key expiry disabled for devbox, the mini and the Air, the mini's exit node approved, and the `home.arpa` split-DNS nameserver (above). Renaming a machine or changing its tailnet IP in the console strands its `tailscale serve` HTTPS routes; re-run `bin/fleet apply <node>`, and on the mini restart `tailscaled` if its outbound tailnet traffic stops.
 
 ## Layout
 
@@ -109,19 +109,19 @@ First-time host setup: `hosts/devbox/system/setup-system.sh` (devbox OS) and `st
 Order for a full reset; each host README has the numbered steps.
 
 1. **Router:** DHCP reservations for every machine (see [Network](#network)).
-2. **Tailscale admin console:** the `home.arpa` split-DNS nameserver (devbox's tailnet IP), then per machine: disable key expiry, approve the mini's exit node, keep the names `dev-linux` and `mac-mini` and the tailnet IPs in `inventory.json`.
+2. **Tailscale admin console:** the `home.arpa` split-DNS nameserver (devbox's tailnet IP), then per machine: disable key expiry, approve the mini's exit node, keep the names `dev-linux`, `mac-mini` and `mac-air` and the tailnet IPs in `inventory.json`.
 3. **devbox:** [Setup from scratch](hosts/devbox/README.md#setup-from-scratch). It is the edge, so it comes first.
 4. **Mac mini:** [Setting up a Mac like this one](hosts/mini/README.md#setting-up-a-mac-like-this-one).
-5. **Workstation (MacBook Air):** Tailscale app, dotfiles, this repo at `~/dev/fleet`, SSH keys and `~/.ssh/config` from `hosts/ssh_config.example`, then `bin/fleet apply mini t3-alerts` for the T3 alerts.
+5. **Workstation (MacBook Air):** Tailscale with `hosts/air/setup-tailscale.sh` (not the app), dotfiles, this repo at `~/dev/fleet`, SSH keys and `~/.ssh/config` from `hosts/ssh_config.example`, then `bin/fleet apply mini t3-alerts` for the T3 alerts.
 6. **Check:** `bin/fleet status`, `bin/fleet check`, the portal at `http://fleet.home.arpa`, and a reboot test of each server.
 
 Private data is never in Git and needs its own backup: `stacks/*/.env`, `~/data/media` on devbox, `~/.zsh/secrets.zsh`, EasyCLIProxyAPI's `~/Library/Application Support/com.cpa.gui`, Wi-Fi passwords, SSH keys.
 
 ## Machines
 
-- Per-host notes, boot behaviour and setup: [hosts/devbox/README.md](hosts/devbox/README.md), [hosts/mini/README.md](hosts/mini/README.md).
+- Per-host notes, boot behaviour and setup: [hosts/devbox/README.md](hosts/devbox/README.md), [hosts/mini/README.md](hosts/mini/README.md), [hosts/air/README.md](hosts/air/README.md) (workstation).
 - Adding a machine: [docs/onboarding.md](docs/onboarding.md).
-- Tailscale key expiry is disabled for devbox and the mini. Disable it for every new node too: an expired devbox key would take down `*.home.arpa` and the proxying to the mini.
+- Tailscale key expiry is disabled for devbox, the mini and the Air. Disable it for every new node too: an expired devbox key would take down `*.home.arpa` and the proxying to the mini.
 
 ## Adding a service
 
