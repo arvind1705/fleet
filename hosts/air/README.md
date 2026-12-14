@@ -37,3 +37,4 @@ Since 2026-12-14 the Air has no AWS CLI login: the mini holds the only AWS SSO s
 - Needs the mini reachable over SSH (LAN or tailnet) and its SSO session valid. When it expires, run `ssh macmini 'aws sso login --profile self --use-device-code --no-browser'` and approve the code in the Air's browser.
 - VS Code Git autofetch is off (dotfiles), so idle editors don't SSH to the mini every few minutes.
 - Check: `GIT_TRACE=1 git -C <repo> ls-remote origin HEAD` shows one `git-credential-codecommit-mini get` and no `osxkeychain`.
+- An hourly [keychain check](../../checks/codecommit-keychain/README.md) alerts the phone if CodeCommit passwords start being saved in the Keychain again.
