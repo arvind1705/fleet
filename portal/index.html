@@ -276,7 +276,7 @@ function serviceRow(s) {
   const st = serviceStatus(s);
   // A service links to its own `url` when it has one, else to its edge name.
   const host = s.url ? new URL(s.url).host : s.name_host ? hostFor(s.name_host) : '';
-  const link = s.url || (host ? `http://${host}` : '');
+  const link = s.url || (host ? `http://${host}${s.link_path || ''}` : '');
   const check = state.checks[`${state.inv.nodes[s.node].title}/${s.name}`];
   const upt = check && check.uptime != null ? `${(check.uptime * 100).toFixed(check.uptime === 1 ? 0 : 1)}%` : '–';
   const cells = `<span class="dot ${st.status}" title="${esc(st.label)}"></span>
