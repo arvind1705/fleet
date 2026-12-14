@@ -2,7 +2,7 @@
 
 Headless Mac (Apple M-series, 24 GB, SSD) on Wi-Fi at `192.168.0.163` (DHCP reservation; see [Network](../../README.md#network)) and `100.85.3.99` on the tailnet (`mac-mini`). Real short username `aravind-mac-mini` (home `/Users/aravind-mac-mini`), with the login alias `aravind`.
 
-Runs: T3 Code, Rex, coding agents, and EasyCLIProxyAPI (local CLI proxy on `127.0.0.1:8317`). Kapitsa (local LLM server) was removed on 2026-12-13; [docs/kapitsa.md](../../docs/kapitsa.md) has the setup to rebuild it.
+Runs: T3 Code, Rex, coding agents, and EasyCLIProxyAPI (CLI proxy; listens on all interfaces at 8317, reached as `http://cliproxy.local` / `cliproxy.home.arpa` through the devbox edge). Kapitsa (local LLM server) was removed on 2026-12-13; [docs/kapitsa.md](../../docs/kapitsa.md) has the setup to rebuild it.
 
 ## What starts after a reboot
 
@@ -15,9 +15,11 @@ Runs: T3 Code, Rex, coding agents, and EasyCLIProxyAPI (local CLI proxy on `127.
 | launchd agents | `local.fleet.agent` (`bin/fleet apply mini`), `local.t3code.autostart` (`setup-macos.sh`), `local.t3-mobile-publishing` (`bin/fleet apply mini t3-alerts`) | `~/Library/LaunchAgents` |
 | Tailnet ports | 9108 (agent), T3 Code over HTTPS (`https://mac-mini.<tailnet>.ts.net` -> 3773) | `tailscale serve`, persisted by Tailscale |
 | T3 Code for the edge proxy | 3773, reached directly (T3 listens on all interfaces) | `T3CODE_LAN=true` in `~/.t3/service.env` (`setup-macos.sh`) |
+| EasyCLIProxyAPI for the edge proxy | 8317, reached directly (listens on all interfaces) | the app itself |
 
-The Fleet portal only health-checks EasyCLIProxyAPI (`GET /` on 127.0.0.1:8317). The agent
-never calls its management API: failed management requests get localhost IP-banned.
+The Fleet portal links EasyCLIProxyAPI's management page (`http://cliproxy.local/management.html`) and
+health-checks `GET /` through the edge. Fleet never calls its management API: failed management
+requests get the caller's IP banned, and through the edge every browser shares devbox's tailnet IP.
 
 ## Setting up a Mac like this one
 
@@ -34,7 +36,7 @@ Run these in order on a fresh Mac. Steps marked *manual* need the GUI or a passw
    - **T3 Code (Nightly)**, signed in; it starts at login through `local.t3code.autostart`.
    - **Rex**, start at login on. It is reached over SSH (`../../rex/README.md`). `setup-macos.sh` links `~/.config/rex/init.lua` to `hosts/mini/rex/init.lua` (key bindings).
    - **OrbStack**, start at login on.
-   - **EasyCLIProxyAPI**, start at login on. Its config and credentials live in `~/Library/Application Support/com.cpa.gui` and are private: restore them from a backup or sign in again in the app. Fleet only health-checks `GET /` on `127.0.0.1:8317` and never uses its management key.
+   - **EasyCLIProxyAPI**, start at login on. Its config and credentials live in `~/Library/Application Support/com.cpa.gui` and are private: restore them from a backup or sign in again in the app. Fleet only health-checks `GET /` and never uses its management key; remote management must stay allowed in the app for the `cliproxy` link to work.
 9. **Fleet:** from the workstation, `bin/fleet apply mini` (agent and the tailnet serve routes for 9108 and T3 HTTPS), then `bin/fleet apply mini t3-alerts`, `bin/fleet apply devbox`, `bin/fleet status` and `bin/fleet check`.
 10. **Reboot test:** `sudo shutdown -r now`, then from devbox check that the mini is back on the tailnet and `bin/fleet check` passes.
 

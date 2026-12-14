@@ -112,8 +112,11 @@
       "name": "EasyCLIProxyAPI",
       "desc": "Local CLI proxy",
       "node": "mini",
+      "name_host": "cliproxy",
       "upstream": "127.0.0.1:8317",
-      "health": "/"
+      "tailnet_port_open": true,
+      "health": "/",
+      "link_path": "/management.html"
     },
     {
       "id": "t3",
