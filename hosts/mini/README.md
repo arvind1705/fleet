@@ -58,6 +58,24 @@ The mini runs the open-source `tailscaled` as a system daemon, not the Tailscale
 
 The mini uses a short-lived signal from the MacBook Air to decide when to publish mobile agent alerts. Install both user agents from the Air with `bin/fleet apply mini t3-alerts`. The [T3 notification runbook](../../t3/desk-alerts/README.md) covers the Air’s lock-screen setting, delivery tests and rollback.
 
+## CodeCommit (work repos)
+
+The mini is the only machine with an AWS login: SSO profile `self` in `~/.aws/config` (`sso-session` format with `sso:account:access`, so the CLI refreshes tokens on its own). Sign in about once a workday with `aws sso login --profile self`. The Air gets its CodeCommit credentials from this session over SSH ([Air setup](../air/README.md#codecommit-work-repos)).
+
+- Work repos use `codecommit://self@<repo>` remotes (`git-remote-codecommit` in `~/.local/bin`, which non-interactive SSH sessions also have on `PATH`).
+- `~/.gitconfig` scopes the AWS credential helper to CodeCommit and puts a blank `helper =` first, so `osxkeychain` never stores the 15-minute SigV4 passwords. Before this, the Keychain held about 4,500 of them.
+
+  ```ini
+  [credential "https://git-codecommit.us-east-1.amazonaws.com"]
+  	helper =
+  	helper = \"!f() { if test \\\"$1\\\" = get; then aws --profile self codecommit credential-helper get; fi; }; f\"
+  	useHttpPath = true
+  ```
+
+  The helper answers only `get`, so Git doesn't start the AWS CLI again for `store`.
+
+- VS Code uses Homebrew Git (`git.path`) with autofetch off, to avoid concurrent SSO token refreshes from several open repos.
+
 ## Notes
 
 - Non-interactive `ssh macmini cmd` sessions cannot unlock the login keychain, so `gh` and Git credentials are unavailable there. The mini's dotfiles clone cannot fetch or push GitHub on its own; update it from the workstation with
