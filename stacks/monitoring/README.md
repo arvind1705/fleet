@@ -20,6 +20,8 @@ The Gatus config is generated from `inventory.json` by `edge/render.py` and inst
 
 Limits are in `inventory.json` under `monitoring.defaults`, with per-node overrides in `monitoring.nodes`; each node's `cpu_threads` sets its load limit (devbox 3.4, mini 10.2). The load average smooths short spikes, so a brief burst neither alerts nor shows as a failed check. Services marked `optional` are shown but do not alert; `"monitor": false` leaves a service out. Recoveries are announced too.
 
+Outside Gatus, each Mac runs an hourly [CodeCommit keychain check](../../checks/codecommit-keychain/README.md) that posts to the same `fleet` topic.
+
 Limits: the load check would not have caught the December 2026 ClickHouse merge loop (one busy thread, load about 1.9 on devbox). Nothing alerts if devbox itself is down or offline, because both Gatus and ntfy run there. Notice that by the status page or the portal not loading.
 
 ## Look and the portal
