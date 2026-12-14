@@ -40,7 +40,12 @@ those logs were disabled were dropped then. The old `system.metric_log` repeated
 `MEMORY_LIMIT_EXCEEDED`, even after metric logging was disabled. On devbox it
 was detached with `DETACH TABLE system.metric_log PERMANENTLY` so it stays
 offline across restarts. The archived data remains in the ClickHouse volume
-and can be recovered with `ATTACH TABLE system.metric_log`. Apply Compose
+and can be recovered with `ATTACH TABLE system.metric_log`. The retained query,
+part, error and background-schedule logs keep 7 days and flush every 30 s.
+Before that they had no TTL and flushed every 7.5 s, which kept ClickHouse at
+about 15% CPU while idle. When the TTL was added, ClickHouse renamed the old
+tables to `*_0`, and they were dropped together with the leftover
+`query_metric_log` and `query_views_log` (December 2026). Apply Compose
 changes with `bin/fleet stacks devbox up langfuse` after syncing.
 
 See the [Langfuse Compose guide](https://langfuse.com/self-hosting/deployment/docker-compose)

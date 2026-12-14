@@ -13,7 +13,25 @@
         <vertical_merge_algorithm_min_columns_to_activate>1</vertical_merge_algorithm_min_columns_to_activate>
     </merge_tree>
 
-    <!-- Retain query, part, and error logs for troubleshooting. -->
+    <!-- Retain query, part, and error logs for troubleshooting, for a week.
+         Without a TTL they grew forever (part_log reached 3.3M rows), and the
+         default 7.5 s flushes kept creating and merging small parts on the HDD. -->
+    <query_log>
+        <ttl>event_date + INTERVAL 7 DAY DELETE</ttl>
+        <flush_interval_milliseconds>30000</flush_interval_milliseconds>
+    </query_log>
+    <part_log>
+        <ttl>event_date + INTERVAL 7 DAY DELETE</ttl>
+        <flush_interval_milliseconds>30000</flush_interval_milliseconds>
+    </part_log>
+    <error_log>
+        <ttl>event_date + INTERVAL 7 DAY DELETE</ttl>
+        <flush_interval_milliseconds>30000</flush_interval_milliseconds>
+    </error_log>
+    <background_schedule_pool_log>
+        <ttl>event_date + INTERVAL 7 DAY DELETE</ttl>
+        <flush_interval_milliseconds>30000</flush_interval_milliseconds>
+    </background_schedule_pool_log>
     <logger><level>information</level></logger>
     <total_memory_profiler_step>0</total_memory_profiler_step>
     <trace_log remove="1"/>
