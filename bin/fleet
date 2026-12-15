@@ -3,7 +3,6 @@
 #
 #   fleet sync  <node|all>    update the node: git pull if its fleet_dir is a clone, else copy (no deletes, no secrets)
 #   fleet apply <node|all>    sync, then apply roles: edge, agent, tailnet exposure
-#   fleet apply mini keychain-check  sync mini and install the CodeCommit keychain check on the mini and this Air
 #   fleet stacks <node> <args>  run stacks/stacks.sh on a node (e.g. fleet stacks devbox status)
 #   fleet status              machines, containers and service health via the portal API
 #   fleet check               verify HTTP routes from the workstation
@@ -123,14 +122,10 @@ cmd="${1:-}"; shift || true
 case "$cmd" in
   sync) for n in $(nodes_for "${1:?node|all}"); do sync_node "$n"; done ;;
   apply)
-    if [[ "$#" == 2 && "$1" == mini && "$2" == keychain-check ]]; then
-      sync_node mini
-      ssh "$(inv get nodes.mini.ssh)" "'$(inv get nodes.mini.fleet_dir)/checks/codecommit-keychain/install.sh'"
-      "$FLEET_DIR/checks/codecommit-keychain/install.sh"
-    elif [[ "$#" == 1 ]]; then
+    if [[ "$#" == 1 ]]; then
       for n in $(nodes_for "$1"); do apply_node "$n"; done
     else
-      echo "Usage: fleet apply <node|all> or fleet apply mini keychain-check" >&2; exit 1
+      echo "Usage: fleet apply <node|all>" >&2; exit 1
     fi ;;
   stacks) n="${1:?node}"; shift; ssh "$(inv get "nodes.$n.ssh")" "'$(inv get "nodes.$n.fleet_dir")/stacks/stacks.sh' $*" ;;
   status) status ;;
