@@ -13,7 +13,7 @@ Since 2026-12-13 the Air runs the open-source `tailscaled` as a system daemon, n
   - `tailscale set --exit-node=mac-mini --exit-node-allow-lan-access`, and `tailscale set --exit-node=` to stop.
   - `tailscale status`, `tailscale netcheck`.
 - Changing networks, sleep and wake need nothing: `tailscaled` follows interface changes and reconnects by itself. For a captive portal, sign in to it in the browser as usual.
-- Taildrop: the daemon only keeps received files in its inbox. The user LaunchAgent `local.tailscale.taildrop` (installed by the script) runs `tailscale file get --loop --conflict=rename ~/Downloads`; log in `~/Library/Logs/tailscale-taildrop.log`. If files stop arriving with "operation not permitted", macOS is blocking the CLI from `~/Downloads`.
+- Taildrop: the daemon keeps received files in its inbox, and nothing moves them automatically. Run `tailscale file get --conflict=rename ~/Downloads` to collect them. If that fails with "operation not permitted", macOS is blocking the CLI from `~/Downloads`.
 - Tailscale SSH is off. `--ssh` turns it on, which would make the Air reachable over SSH from the tailnet.
 - Not checked yet: whether ordinary DNS lookups go through an exit node. `tailscaled` on macOS only writes per-domain `/etc/resolver` files, so on public Wi-Fi other lookups may still go to the network's DNS server.
 - Admin console: key expiry disabled. The 2026-12-13 migration created a new machine (`mac-air-1`, new IP); the old app machine was deleted and the new one renamed to `mac-air`. After a rename or IP change, restart `tailscaled` if outbound tailnet traffic stops.

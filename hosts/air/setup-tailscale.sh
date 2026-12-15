@@ -20,9 +20,7 @@
 #   4. installs Homebrew tailscale + LaunchDaemon com.tailscale.tailscaled (state in
 #      /var/db/tailscale), symlinks /usr/local/bin/tailscale to the Homebrew CLI
 #   5. tailscale up --hostname=mac-air --operator=$USER (so the CLI needs no sudo)
-#   6. user LaunchAgent local.tailscale.taildrop that moves incoming Taildrop files
-#      into ~/Downloads (the daemon has no app to do it)
-#   7. removes leftover Rex tailnet bridge agents (they only worked with the app)
+#   6. removes leftover Rex tailnet bridge agents (they only worked with the app)
 # If the daemon doesn't reach Running, it rolls back to the app.
 set -uo pipefail
 
@@ -49,8 +47,6 @@ STATEDIR=/var/db/tailscale
 SOCK=/var/run/tailscaled.socket
 BK="$HOME/Backups/tailscale-setup-air-$(date +%Y-%m-%d)"
 LOG="$BK/setup.log"
-TD_LABEL=local.tailscale.taildrop
-TD_PLIST="$HOME/Library/LaunchAgents/$TD_LABEL.plist"
 
 mkdir -p "$BK"
 exec > >(tee -a "$LOG") 2>&1
@@ -194,34 +190,7 @@ for _ in $(seq 1 30); do [[ "$(state)" == Running ]] && break; sleep 2; done
 [[ "$(state)" == Running ]] || rollback "state is '$(state)', not Running"
 log "daemon Running as $("$TS" ip -4) / $("$TS" status --json | pyjson 'print(d["Self"]["DNSName"])')"
 
-# ---- 6. Taildrop receiver --------------------------------------------------------------
-mkdir -p "$HOME/Library/LaunchAgents" "$HOME/Library/Logs"
-cat > "$TD_PLIST" <<EOF
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>Label</key><string>$TD_LABEL</string>
-  <key>ProgramArguments</key>
-  <array>
-    <string>$TS</string>
-    <string>file</string><string>get</string>
-    <string>--loop</string><string>--conflict=rename</string>
-    <string>$HOME/Downloads</string>
-  </array>
-  <key>RunAtLoad</key><true/>
-  <key>KeepAlive</key><true/>
-  <key>ThrottleInterval</key><integer>30</integer>
-  <key>StandardErrorPath</key><string>$HOME/Library/Logs/tailscale-taildrop.log</string>
-  <key>StandardOutPath</key><string>$HOME/Library/Logs/tailscale-taildrop.log</string>
-</dict>
-</plist>
-EOF
-launchctl bootout "gui/$(id -u)/$TD_LABEL" 2>/dev/null
-launchctl bootstrap "gui/$(id -u)" "$TD_PLIST" && log "Taildrop receiver agent loaded (-> ~/Downloads)" \
-  || log "WARN: could not load $TD_LABEL (non-fatal)"
-
-# ---- 7. Leftover Rex tailnet bridge (needed the app's LocalAPI; Rex now uses SSH) -------
+# ---- 6. Leftover Rex tailnet bridge (needed the app's LocalAPI; Rex now uses SSH) -------
 for a in local.rex.ts-bridge local.rex.server-tailnet; do
   if [[ -f "$HOME/Library/LaunchAgents/$a.plist" ]]; then
     launchctl bootout "gui/$(id -u)/$a" 2>/dev/null
