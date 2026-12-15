@@ -9,8 +9,6 @@ Configuration and tooling for the home machines, managed from the MacBook Air. P
 
 Rule of thumb: anything CPU- or memory-heavy goes on the mini; devbox keeps light, always-on, disk-bound jobs.
 
-The Air and mini share an [iPhone notification policy for T3 agents](t3/desk-alerts/README.md).
-
 Fleet's [shared Langfuse stack](stacks/langfuse/README.md) runs independently on devbox.
 
 [Monitoring](stacks/monitoring/README.md) on devbox checks every service and node from the inventory and sends alerts to the phone through ntfy.
@@ -78,7 +76,6 @@ hosts/devbox/             devbox notes (README) and OS hardening in system/ (log
 hosts/mini/               Mac mini notes (README), setup-macos.sh, setup-tailscale.sh, sshd and launchd files
 hosts/ssh_config.example  workstation SSH aliases (LAN, falling back to Tailscale)
 rex/                      how Rex clients connect over SSH
-t3/desk-alerts/           MacBook Air presence, mini receiver and iPhone notification setup
 docs/onboarding.md        checklist for adding a machine or handing the fleet to an agent
 docs/kapitsa.md           removed local LLM server on the mini: how to set it up again
 scripts/                  inv.py (inventory queries), expose-tailnet.sh, validate.sh
@@ -116,7 +113,7 @@ Order for a full reset; each host README has the numbered steps.
 2. **Tailscale admin console:** the `home.arpa` split-DNS nameserver (devbox's tailnet IP), then per machine: disable key expiry, approve the mini's exit node, keep the names `dev-linux`, `mac-mini` and `mac-air` and the tailnet IPs in `inventory.json`.
 3. **devbox:** [Setup from scratch](hosts/devbox/README.md#setup-from-scratch). It is the edge, so it comes first.
 4. **Mac mini:** [Setting up a Mac like this one](hosts/mini/README.md#setting-up-a-mac-like-this-one).
-5. **Workstation (MacBook Air):** Tailscale with `hosts/air/setup-tailscale.sh` (not the app), dotfiles, this repo at `~/dev/fleet`, SSH keys and `~/.ssh/config` from `hosts/ssh_config.example`, then `bin/fleet apply mini t3-alerts` for the T3 alerts.
+5. **Workstation (MacBook Air):** Tailscale with `hosts/air/setup-tailscale.sh` (not the app), dotfiles, this repo at `~/dev/fleet`, SSH keys and `~/.ssh/config` from `hosts/ssh_config.example`.
 6. **Check:** `bin/fleet status`, `bin/fleet check`, the portal at `http://fleet.home.arpa`, and a reboot test of each server.
 
 Private data is never in Git and needs its own backup: `stacks/*/.env`, `~/data/media` on devbox, `~/.zsh/secrets.zsh`, EasyCLIProxyAPI's `~/Library/Application Support/com.cpa.gui`, Wi-Fi passwords, SSH keys.
