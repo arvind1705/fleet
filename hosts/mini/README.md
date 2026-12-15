@@ -75,7 +75,6 @@ The mini is the only machine with an AWS login: SSO profile `self` in `~/.aws/co
   The helper answers only `get`, so Git doesn't start the AWS CLI again for `store`.
 
 - VS Code uses Homebrew Git (`git.path`) with autofetch off, to avoid concurrent SSO token refreshes from several open repos.
-- An hourly [keychain check](../../checks/codecommit-keychain/README.md) alerts the phone if CodeCommit passwords start being saved in the Keychain again.
 
 ## Notes
 
