@@ -41,13 +41,13 @@ Home LAN `192.168.0.0/24` behind a TP-Link Archer C6 (`192.168.0.1`), with an Ar
 
 | Machine/interface | LAN IP | Reservation |
 | --- | --- | --- |
-| devbox Ethernet (`enp2s0`) | `192.168.0.128` | Wired adapter MAC |
+| devbox Ethernet (`enp2s0`) | `192.168.0.128` | DHCP reservation for wired adapter MAC |
 | devbox Wi-Fi (`wlp3s0`, fallback) | `192.168.0.172` | Wi-Fi adapter MAC |
 | mini | `192.168.0.163` | macOS Private Wi-Fi Address, **Fixed** |
 | MacBook Air | `192.168.0.141` | macOS Private Wi-Fi Address, **Fixed** |
 | MacBook Pro | `192.168.0.115` | macOS Private Wi-Fi Address |
 
-A Fixed private address stays the same only while the Mac remembers the network. If a Mac forgets and rejoins the Wi-Fi, check its address in Wi-Fi → network → Details and update the reservation. Reserve devbox's wired and Wi-Fi addresses against their respective adapter MACs in the router. MAC addresses are kept out of this public repo; the router's reservation list is the record.
+A Fixed private address stays the same only while the Mac remembers the network. If a Mac forgets and rejoins the Wi-Fi, check its address in Wi-Fi → network → Details and update the reservation. Devbox's wired IP (`192.168.0.128`) is reserved against its Ethernet MAC; its Wi-Fi fallback has a separate reservation. MAC addresses are kept out of this public repo; the router's reservation list is the record.
 
 Which path traffic takes depends on the address used, not on where the machines are:
 
