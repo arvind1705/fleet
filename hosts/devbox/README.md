@@ -1,6 +1,6 @@
 # devbox (edge and media node)
 
-Headless Ubuntu box (2 cores / 4 threads, 8 GB, 1 TB HDD) on wired Ethernet (`enp2s0`) at `192.168.0.128` (DHCP reservation), with Wi-Fi (`wlp3s0`) retained as a fallback at `192.168.0.172`. Tailnet address `100.109.219.37` (`devbox`). User `aravind` has passwordless sudo (`/etc/sudoers.d/90-aravind-nopasswd`).
+Headless Ubuntu box (2 cores / 4 threads, 8 GB, 1 TB HDD) on wired Ethernet (`enp2s0`) at `192.168.0.128` (DHCP reservation). Wi-Fi (`wlp3s0`, old reservation `192.168.0.172`) is disabled by an rfkill soft block; systemd-rfkill has saved the block state. Tailnet address `100.109.219.37` (`devbox`). User `aravind` has passwordless sudo (`/etc/sudoers.d/90-aravind-nopasswd`).
 
 ## What starts after a reboot
 
@@ -26,7 +26,7 @@ Headless Ubuntu box (2 cores / 4 threads, 8 GB, 1 TB HDD) on wired Ethernet (`en
 
 Ubuntu Server (26.04 LTS), installed with user `aravind` and OpenSSH. Everything below is idempotent; run it in order.
 
-1. **Network (console, manual):** configure Wi-Fi in `/etc/netplan/00-installer-config.yaml` (`wifis: wlp3s0: access-points: <SSID>: password: …`, `dhcp4: true`); the password stays on the machine. Fleet setup installs `/etc/netplan/90-fleet-ethernet.yaml` to enable DHCP on wired `enp2s0`, then applies Netplan. Reserve `192.168.0.128` for the wired adapter and `192.168.0.172` for Wi-Fi in the router (see [Network](../../README.md#network)).
+1. **Network (console, manual):** configure Wi-Fi in `/etc/netplan/00-installer-config.yaml` (`wifis: wlp3s0: access-points: <SSID>: password: …`, `dhcp4: true`); the password stays on the machine. Fleet setup installs `/etc/netplan/90-fleet-ethernet.yaml` to enable DHCP on wired `enp2s0`, then applies Netplan. Reserve `192.168.0.128` for the wired adapter in the router (see [Network](../../README.md#network)). Wi-Fi is currently soft-blocked on devbox.
 2. **SSH key:** add the workstation's public key to `~/.ssh/authorized_keys` (the next step makes SSH key-only).
 3. **Packages:**
    ```bash
