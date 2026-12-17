@@ -29,9 +29,9 @@ services:
       - ${MEDIA_ROOT}/library:${MEDIA_ROOT}/library
       - ${MEDIA_ROOT}/library:/home/aravind/entertainment/library
     ports:
-      - "${LAN_IP:-192.168.0.172}:${JELLYFIN_PORT:-8096}:8096/tcp"
+      - "${LAN_IP:-192.168.0.128}:${JELLYFIN_PORT:-8096}:8096/tcp"
       # UDP 7359 = Jellyfin's LAN auto-discovery beacon for the TV app.
-      - "${LAN_IP:-192.168.0.172}:7359:7359/udp"
+      - "${LAN_IP:-192.168.0.128}:7359:7359/udp"
     deploy:
       resources:
         limits:
@@ -60,10 +60,10 @@ services:
       - ${MEDIA_ROOT}/library:${MEDIA_ROOT}/library
       - ${MEDIA_ROOT}/library:/home/aravind/entertainment/library
     ports:
-      - "${LAN_IP:-192.168.0.172}:${QBT_WEBUI_PORT:-8081}:${QBT_WEBUI_PORT:-8081}/tcp"
+      - "${LAN_IP:-192.168.0.128}:${QBT_WEBUI_PORT:-8081}:${QBT_WEBUI_PORT:-8081}/tcp"
       # Incoming BitTorrent peer connections (see README for router forwarding).
-      - "${LAN_IP:-192.168.0.172}:${QBT_LISTEN_PORT:-6881}:${QBT_LISTEN_PORT:-6881}/tcp"
-      - "${LAN_IP:-192.168.0.172}:${QBT_LISTEN_PORT:-6881}:${QBT_LISTEN_PORT:-6881}/udp"
+      - "${LAN_IP:-192.168.0.128}:${QBT_LISTEN_PORT:-6881}:${QBT_LISTEN_PORT:-6881}/tcp"
+      - "${LAN_IP:-192.168.0.128}:${QBT_LISTEN_PORT:-6881}:${QBT_LISTEN_PORT:-6881}/udp"
     cpu_shares: 256
     deploy:
       resources:

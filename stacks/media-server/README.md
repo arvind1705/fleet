@@ -9,9 +9,9 @@ they finish. No hardlinks, no helper scripts.
 
 | | |
 |---|---|
-| LAN IP | `192.168.0.172` |
-| Jellyfin | `http://192.168.0.172:8096` |
-| qBittorrent Web UI | `http://192.168.0.172:8081` |
+| LAN IP | `192.168.0.128` |
+| Jellyfin | `http://192.168.0.128:8096` |
+| qBittorrent Web UI | `http://192.168.0.128:8081` |
 | BitTorrent listen | `6881` TCP+UDP |
 | Media root | `/home/aravind/entertainment` |
 | CPU / iGPU | i7-6500U / Skylake HD 520 (Quick Sync) |
@@ -71,7 +71,7 @@ docker compose down                          # stop (config/media survive)
 Yes — the stack comes back after a reboot, through two layers:
 
 1. `docker.service` is enabled at boot and waits for `network-online.target`.
-   The **DHCP reservation for `192.168.0.172` on the router** guarantees the
+   The **DHCP reservation for `192.168.0.128` on the router** guarantees the
    LAN IP exists before the daemon tries to bind ports to it.
 2. Every service has `restart: unless-stopped`, so Docker restarts the
    containers that were running.
@@ -200,7 +200,7 @@ absolute paths (`/home/aravind/entertainment/...`) — substitute your
 
 ### 1. qBittorrent — check the downloads settings
 
-Open `http://192.168.0.172:8081` and sign in with the media credentials from your
+Open `http://192.168.0.128:8081` and sign in with the media credentials from your
 local `.env` after applying them with `set-credentials.sh`.
 
 1. Tools → Options → Downloads:
@@ -211,14 +211,14 @@ local `.env` after applying them with `set-credentials.sh`.
    - "Keep incomplete torrents in:" → `/downloads/incomplete`
 2. Tools → Options → Connection → Listening Port: `6881`, and turn **off**
    "Use UPnP / NAT-PMP" if you'd rather forward manually.
-3. On your **router**, forward `6881` TCP+UDP to `192.168.0.172`. Without it
+3. On your **router**, forward `6881` TCP+UDP to `192.168.0.128`. Without it
    downloads still work (outbound connections only) but you'll get fewer peers
    and worse seeding. This is torrent traffic, not remote UI access — "LAN
    only" refers to the admin/streaming interfaces.
 
 ### 2. Jellyfin — set up libraries
 
-1. Open `http://192.168.0.172:8096` from your laptop.
+1. Open `http://192.168.0.128:8096` from your laptop.
 2. Sign in with the media credentials from your local `.env`. The admin account
    and startup wizard are handled by `set-credentials.sh`.
 3. Dashboard → Libraries → Add Media Library:
@@ -247,7 +247,7 @@ local `.env` after applying them with `set-credentials.sh`.
 1. On the TV, install **"Jellyfin for Android TV"** from the Play Store
    (it's also on Chromecast with Google TV).
 2. It should auto-discover the server on LAN (that's what UDP 7359 is for).
-   If not, choose "Enter server address" and type `http://192.168.0.172:8096`.
+   If not, choose "Enter server address" and type `http://192.168.0.128:8096`.
 3. Log in with the Jellyfin user you created.
 4. In the app settings, prefer **Direct play**; set max bitrate to ~20–40 Mbps
    for local network.
@@ -304,11 +304,11 @@ match host paths exactly, which keeps paths predictable.
 |---|---|
 | qBittorrent Web UI says **"Unauthorized"** | Check `docker logs qbittorrent` / `config/qBittorrent/logs/qbittorrent.log` for `Invalid Host header, port mismatch`. That means the host port and `WEBUI_PORT` disagree — keep them equal (this compose file already does). As a last resort, edit `config/qBittorrent/qBittorrent.conf` and add `WebUI\HostHeaderValidation=false` under `[WebUI]`, then `docker compose restart qbittorrent`. |
 | Forgot qBittorrent password | `docker compose exec qbittorrent /bin/bash`, or delete `qBittorrent.conf` and restart to regenerate (loses settings). |
-| TV can't auto-discover the server | Just type `http://192.168.0.172:8096` manually. Docker bridge networking makes UDP broadcast discovery unreliable. |
+| TV can't auto-discover the server | Just type `http://192.168.0.128:8096` manually. Docker bridge networking makes UDP broadcast discovery unreliable. |
 | Jellyfin shows empty libraries | Check the folder path *inside the container* is exactly `/home/aravind/entertainment/library/movies`, and that files are readable: `docker exec jellyfin ls -l /home/aravind/entertainment/library/movies`. |
 | Playback buffers / "not enough CPU" | It's transcoding. Force Direct Play on the TV, or check the Skylake note above. Dashboard → Playback shows the reason for each transcode. |
 | Downloads don't show up in Jellyfin | Check qBittorrent's save path is `/downloads/movies` (or `/downloads/tv`). Files must land inside `library/`, and Jellyfin may need **Scan All Libraries**. |
-| Ports conflict after an IP change | Set a DHCP reservation for `192.168.0.172`, or edit `.env` and re-run `./setup.sh` + `docker compose up -d`. |
+| Ports conflict after an IP change | Set a DHCP reservation for `192.168.0.128`, or edit `.env` and re-run `./setup.sh` + `docker compose up -d`. |
 | Stack didn't come back after reboot | `systemctl status media-stack.service` and `journalctl -u media-stack.service -b`. If you ran `docker compose down` before rebooting, this unit recreates the containers; if the unit itself is in a failed state, `sudo systemctl reset-failed media-stack.service && sudo systemctl restart media-stack.service`. |
 | Forgot / want to change the Web UI password | Edit `MEDIA_USER` / `MEDIA_PASSWORD` in `.env` and run `./set-credentials.sh`. It re-applies the credentials to both apps and verifies the logins. |
 
