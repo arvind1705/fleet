@@ -1,6 +1,6 @@
 # devbox (edge and media node)
 
-Headless Ubuntu box (2 cores / 4 threads, 8 GB, 1 TB HDD) on Wi-Fi (`wlp3s0`) at `192.168.0.172` (DHCP reservation) and `100.109.219.37` on the tailnet (`devbox`). User `aravind` has passwordless sudo (`/etc/sudoers.d/90-aravind-nopasswd`).
+Headless Ubuntu box (2 cores / 4 threads, 8 GB, 1 TB HDD) on wired Ethernet (`enp2s0`) at `192.168.0.128` (DHCP reservation), with Wi-Fi (`wlp3s0`) retained as a fallback at `192.168.0.172`. Tailnet address `100.109.219.37` (`devbox`). User `aravind` has passwordless sudo (`/etc/sudoers.d/90-aravind-nopasswd`).
 
 ## What starts after a reboot
 
@@ -26,7 +26,7 @@ Headless Ubuntu box (2 cores / 4 threads, 8 GB, 1 TB HDD) on Wi-Fi (`wlp3s0`) at
 
 Ubuntu Server (26.04 LTS), installed with user `aravind` and OpenSSH. Everything below is idempotent; run it in order.
 
-1. **Network (console, manual):** join the home Wi-Fi in `/etc/netplan/00-installer-config.yaml` (`wifis: wlp3s0: access-points: <SSID>: password: …`, `dhcp4: true`) and `sudo netplan apply`. The password stays on the machine. Then add the router reservation for the Wi-Fi MAC at `192.168.0.172` (see [Network](../../README.md#network)).
+1. **Network (console, manual):** configure Wi-Fi in `/etc/netplan/00-installer-config.yaml` (`wifis: wlp3s0: access-points: <SSID>: password: …`, `dhcp4: true`); the password stays on the machine. Fleet setup installs `/etc/netplan/90-fleet-ethernet.yaml` to enable DHCP on wired `enp2s0`, then applies Netplan. Reserve `192.168.0.128` for the wired adapter and `192.168.0.172` for Wi-Fi in the router (see [Network](../../README.md#network)).
 2. **SSH key:** add the workstation's public key to `~/.ssh/authorized_keys` (the next step makes SSH key-only).
 3. **Packages:**
    ```bash
@@ -37,7 +37,7 @@ Ubuntu Server (26.04 LTS), installed with user `aravind` and OpenSSH. Everything
    Keep `netfilter-persistent` disabled (`sudo systemctl disable netfilter-persistent`); `media-lan-filter` builds the rules at boot.
 4. **Tailscale:** `curl -fsSL https://tailscale.com/install.sh | sh` (adds Tailscale's apt repo), `sudo tailscale up`, `sudo tailscale set --auto-update`. In the admin console name the machine `dev-linux`, disable key expiry, and add the `home.arpa` split-DNS nameserver (its tailnet IP, see the main README). If the tailnet IP changes, update `tailscale_ip` in `inventory.json`.
 5. **Repos:** copy or clone this repo to `~/dev/fleet` and the dotfiles to `~/dev/dotfiles` (`./install.sh --dotfiles`).
-6. **System baseline:** `hosts/devbox/system/setup-system.sh` (headless logind, key-only SSH, Wi-Fi powersave off, unattended upgrades, media LAN filter, sysctl, network-online wait, zswap, display-off timer, passwordless sudo).
+6. **System baseline:** `hosts/devbox/system/setup-system.sh` (headless logind, key-only SSH, Wi-Fi powersave off, wired Ethernet DHCP, unattended upgrades, media LAN filter, sysctl, network-online wait, zswap, display-off timer, passwordless sudo).
 7. **Stacks:** `stacks/setup-stacks.sh` (data dirs, private `.env` files, `stack@<name>` units). Restore `~/data/media` from backup if you have one.
 8. **Rex:** install the `rex` package (its apt source is `/etc/apt/sources.list.d/rex.sources`), then `systemctl --user enable --now rex.socket rex.service` and `loginctl enable-linger "$USER"` (see `rex/README.md`).
 9. **Fleet:** from the workstation, `bin/fleet apply devbox` (edge, agent, tailnet serve routes), then `bin/fleet status` and `bin/fleet check`.

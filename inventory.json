@@ -17,7 +17,7 @@
       "role": "Edge, storage, media",
       "os": "linux",
       "edge": true,
-      "lan_ip": "192.168.0.172",
+      "lan_ip": "192.168.0.128",
       "tailscale_ip": "100.109.219.37",
       "tailscale_name": "dev-linux",
       "ssh": "devbox",
@@ -33,8 +33,8 @@
       ],
       "serve_https": {
         "443": 80,
-        "8081": "192.168.0.172:8081",
-        "8096": "192.168.0.172:8096",
+        "8081": "192.168.0.128:8081",
+        "8096": "192.168.0.128:8096",
         "8443": 3005,
         "10000": 9090,
         "8444": 8090
@@ -66,7 +66,7 @@
       "desc": "Media streaming",
       "node": "devbox",
       "name_host": "jellyfin",
-      "upstream": "192.168.0.172:8096",
+      "upstream": "192.168.0.128:8096",
       "health": "/health",
       "containers": [
         "jellyfin"
@@ -79,7 +79,7 @@
       "desc": "Torrent downloads into the media library",
       "node": "devbox",
       "name_host": "qbittorrent",
-      "upstream": "192.168.0.172:8081",
+      "upstream": "192.168.0.128:8081",
       "health": "/",
       "containers": [
         "qbittorrent"

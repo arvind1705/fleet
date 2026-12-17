@@ -2,8 +2,8 @@
 # Each machine is reached on the LAN when it answers there, otherwise over Tailscale,
 # under one name. HostKeyAlias keeps a single known_hosts entry for both addresses.
 
-Match originalhost devbox exec "nc -z -G 1 192.168.0.172 22 >/dev/null 2>&1"
-    HostName 192.168.0.172
+Match originalhost devbox exec "nc -z -G 1 192.168.0.128 22 >/dev/null 2>&1"
+    HostName 192.168.0.128
 
 Host devbox
     HostName 100.109.219.37

@@ -39,14 +39,15 @@ Langfuse uses Tailscale Serve at `https://dev-linux.tail6f092f.ts.net:8443`, and
 
 Home LAN `192.168.0.0/24` behind a TP-Link Archer C6 (`192.168.0.1`), with an Archer C64 access point on the same network. Sign in to the router's admin page with the TP-Link ID. DHCP hands out `192.168.0.100`–`.199` with 2-hour leases; the fleet machines have reservations, which the router lists as "Permanent" leases:
 
-| Machine | LAN IP | Wi-Fi address used for the reservation |
+| Machine/interface | LAN IP | Reservation |
 | --- | --- | --- |
-| devbox | `192.168.0.172` | Hardware MAC |
+| devbox Ethernet (`enp2s0`) | `192.168.0.128` | Wired adapter MAC |
+| devbox Wi-Fi (`wlp3s0`, fallback) | `192.168.0.172` | Wi-Fi adapter MAC |
 | mini | `192.168.0.163` | macOS Private Wi-Fi Address, **Fixed** |
 | MacBook Air | `192.168.0.141` | macOS Private Wi-Fi Address, **Fixed** |
 | MacBook Pro | `192.168.0.115` | macOS Private Wi-Fi Address |
 
-A Fixed private address stays the same only while the Mac remembers the network. If a Mac forgets and rejoins the Wi-Fi, check its address in Wi-Fi → network → Details and update the reservation. MAC addresses are kept out of this public repo; the router's reservation list is the record.
+A Fixed private address stays the same only while the Mac remembers the network. If a Mac forgets and rejoins the Wi-Fi, check its address in Wi-Fi → network → Details and update the reservation. Reserve devbox's wired and Wi-Fi addresses against their respective adapter MACs in the router. MAC addresses are kept out of this public repo; the router's reservation list is the record.
 
 Which path traffic takes depends on the address used, not on where the machines are:
 

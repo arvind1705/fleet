@@ -57,12 +57,19 @@ if [[ -d /etc/sysctl.d ]]; then
   echo "    ✓ sysctl low-swappiness & cache tuning applied"
 fi
 
-# 7. Restrict network-online waiting to the active Wi-Fi interface.
+# 7. Enable DHCP on wired Ethernet and allow boot when either LAN interface is online.
+if [[ -f "$DIR/netplan/90-fleet-ethernet.yaml" ]] && command -v netplan >/dev/null 2>&1; then
+  sudo install -o root -g root -m 0600 "$DIR/netplan/90-fleet-ethernet.yaml" /etc/netplan/90-fleet-ethernet.yaml
+  sudo netplan generate
+  sudo netplan apply
+  echo "    ✓ wired Ethernet DHCP enabled in Netplan"
+fi
+
 if [[ -f "$DIR/systemd/systemd-networkd-wait-online.service.d/override.conf" ]]; then
   sudo mkdir -p /etc/systemd/system/systemd-networkd-wait-online.service.d
   sudo cp "$DIR/systemd/systemd-networkd-wait-online.service.d/override.conf" /etc/systemd/system/systemd-networkd-wait-online.service.d/
   sudo systemctl daemon-reload
-  echo "    ✓ network-online wait restricted to wlp3s0"
+  echo "    ✓ network-online wait accepts Ethernet or Wi-Fi"
 fi
 
 # 8. Enable zswap compressed swap cache service

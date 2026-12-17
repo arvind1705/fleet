@@ -3,8 +3,9 @@
 set -euo pipefail
 
 HOSTS_FILE="${FLEET_MDNS_HOSTS:-/etc/fleet/mdns-hosts}"
-LAN_IFACE="${LAN_IFACE:-wlp3s0}"
-IPV4="${LAN_IP:-$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i=1; i<=NF; i++) if ($i=="src") {print $(i+1); exit}}')}"
+ROUTE="$(ip -4 route get 1.1.1.1 2>/dev/null || true)"
+LAN_IFACE="${LAN_IFACE:-$(awk '{for (i=1; i<=NF; i++) if ($i=="dev") {print $(i+1); exit}}' <<<"$ROUTE")}"
+IPV4="${LAN_IP:-$(awk '{for (i=1; i<=NF; i++) if ($i=="src") {print $(i+1); exit}}' <<<"$ROUTE")}"
 IPV6="$(ip -6 addr show dev "$LAN_IFACE" scope link 2>/dev/null | awk '/inet6/ {print $2; exit}' | cut -d/ -f1 || true)"
 [[ -n "$IPV4" ]] || { echo "no LAN address yet" >&2; exit 1; }
 
