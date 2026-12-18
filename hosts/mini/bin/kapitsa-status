@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Show whether Kapitsa is running, loaded but idle, or stopped.
+set -euo pipefail
+
+label="ai.nace.kapitsa.qwen35-4b"
+domain="gui/$(id -u)"
+url="http://127.0.0.1:8000/health"
+
+if launchctl print "$domain/$label" >/dev/null 2>&1; then
+  info="$(launchctl print "$domain/$label" 2>/dev/null)"
+  state="$(awk '$1 == "state" && $2 == "=" { print $3; exit }' <<<"$info")"
+  pid="$(awk '$1 == "pid" && $2 == "=" { print $3; exit }' <<<"$info")"
+  if curl -fsS -m 1 "$url" >/dev/null 2>&1; then
+    echo "kapitsa: running (pid ${pid:-?}, state ${state:-?})"
+  else
+    echo "kapitsa: loaded but not running (state ${state:-?})"
+  fi
+else
+  echo "kapitsa: stopped"
+fi

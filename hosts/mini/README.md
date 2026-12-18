@@ -2,7 +2,7 @@
 
 Headless Mac (Apple M-series, 24 GB, SSD) on Wi-Fi at `192.168.0.163` (DHCP reservation; see [Network](../../README.md#network)) and `100.85.3.99` on the tailnet (`mac-mini`). Real short username `aravind-mac-mini` (home `/Users/aravind-mac-mini`), with the login alias `aravind`.
 
-Runs: T3 Code, Rex, coding agents, and EasyCLIProxyAPI (CLI proxy; listens on all interfaces at 8317, reached as `http://cliproxy.local` / `cliproxy.home.arpa` through the devbox edge). Kapitsa (local LLM server) was removed on 2026-12-13; [docs/kapitsa.md](../../docs/kapitsa.md) has the setup to rebuild it.
+Runs: T3 Code, Rex, coding agents, and EasyCLIProxyAPI (CLI proxy; listens on all interfaces at 8317, reached as `http://cliproxy.local` / `cliproxy.home.arpa` through the devbox edge). Kapitsa (local LLM server) is installed but **on demand only** — stopped by default and not started at boot or login; see [Kapitsa](#kapitsa) and [docs/kapitsa.md](../../docs/kapitsa.md).
 
 ## What starts after a reboot
 
@@ -13,6 +13,7 @@ Runs: T3 Code, Rex, coding agents, and EasyCLIProxyAPI (CLI proxy; listens on al
 | Tailscale | `tailscaled` system daemon (Homebrew build), up before login | `/Library/LaunchDaemons/com.tailscale.tailscaled.plist`, state in `/var/db/tailscale` |
 | Apps at login | OrbStack, Rex, EasyCLIProxyAPI (its own `EasyCLIProxyAPI.plist` agent, `--autostart`) | Each app's "start at login" setting |
 | launchd agents | `local.fleet.agent` (`bin/fleet apply mini`), `local.t3code.autostart` (`setup-macos.sh`), `local.t3-mobile-publishing` (`bin/fleet apply mini t3-alerts`) | `~/Library/LaunchAgents` |
+| Kapitsa (manual) | `ai.nace.kapitsa.qwen35-4b` is installed with `RunAtLoad` off and no `KeepAlive`, so it does **not** start at boot or login | `~/Library/LaunchAgents`, `kapitsa-start` / `kapitsa-stop` |
 | Tailnet ports | 9108 (agent), T3 Code over HTTPS (`https://mac-mini.<tailnet>.ts.net` -> 3773) | `tailscale serve`, persisted by Tailscale |
 | T3 Code for the edge proxy | 3773, reached directly (T3 listens on all interfaces) | `T3CODE_LAN=true` in `~/.t3/service.env` (`setup-macos.sh`) |
 | EasyCLIProxyAPI for the edge proxy | 8317, reached directly (listens on all interfaces) | the app itself |
@@ -20,6 +21,18 @@ Runs: T3 Code, Rex, coding agents, and EasyCLIProxyAPI (CLI proxy; listens on al
 The Fleet portal links EasyCLIProxyAPI's management page (`http://cliproxy.local/management.html`) and
 health-checks `GET /` through the edge. Fleet never calls its management API: failed management
 requests get the caller's IP banned, and through the edge every browser shares devbox's tailnet IP.
+
+## Kapitsa
+
+Kapitsa serves `qwen3.5-4b` on `0.0.0.0:8000` (API key required) only while switched on. It is stopped by default and does not start at boot or login. The full setup is in [docs/kapitsa.md](../../docs/kapitsa.md).
+
+```sh
+kapitsa-start    # start on demand and wait for /health
+kapitsa-stop     # stop and unload the launchd job
+kapitsa-status   # running, loaded but idle, or stopped
+```
+
+`bin/fleet apply mini` links these commands from `hosts/mini/bin/` into `~/.local/bin`. The launch agent is `ai.nace.kapitsa.qwen35-4b`; its plist is mode `600` because it holds the API key.
 
 ## UPS
 

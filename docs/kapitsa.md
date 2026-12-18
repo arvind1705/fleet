@@ -1,108 +1,82 @@
-# Kapitsa (local LLM server), removed
+# Kapitsa (local LLM server)
 
-[Kapitsa](https://github.com/nace-ai/kapitsa) serves local models (Qwen and others) on Apple silicon, with OpenAI- and Anthropic-compatible APIs. It ran on the mini from 2026-12-05 to 2026-12-13 and was removed when it was no longer needed. This page records the old setup so it can be rebuilt.
+[Kapitsa](https://github.com/nace-ai/kapitsa) serves local models (Qwen and others) on Apple silicon, with OpenAI- and Anthropic-compatible APIs. On the mini it runs **on demand**: stopped by default, never started at boot or login, and started or stopped with the commands below.
 
-## What the mini ran
+## What the mini runs
 
 | Piece | Value |
 |---|---|
-| Binary | kapitsa 0.2.45 from the GitHub releases: `/opt/homebrew/bin/kapitsa`, plus its helpers `kapitsa-drex-pointer` and `kapitsa-systemone` |
-| Model | `qwen3.5-4b:4bit` (`nace-ai/Qwen3.5-4B-MLX`, 4.3 GB on disk); the model loaded in about 4.3 GB of GPU memory and its DFlash drafter added about 0.9 GB |
-| Listen | `127.0.0.1:18080` (loopback only; it was never added to `inventory.json`, Caddy or Tailscale) |
-| Start at login | launchd agent `local.kapitsa.serve` |
-| Data | `~/.cache/kapitsa` (models, SSD prefix cache, compiled plans, `serve.json`) |
-| Log | `~/Library/Logs/kapitsa.log` |
-| Rex | a `kapitsa` action in `hosts/mini/rex/init.lua` |
+| Binary | `kapitsa` 0.2.43 from Homebrew: `/opt/homebrew/bin/kapitsa` |
+| Model | `qwen3.5-4b` (`nace-ai/Qwen3.5-4B-MLX`, about 4.3 GB); loaded into GPU memory on first request |
+| Listen | `0.0.0.0:8000`, API key required; health at `http://127.0.0.1:8000/health`, API at `/v1` |
+| Launchd job | `ai.nace.kapitsa.qwen35-4b` |
+| Launchd plist | `~/Library/LaunchAgents/ai.nace.kapitsa.qwen35-4b.plist` (mode `600`; holds the `--api-key` argument) |
+| Boot/login | **Off**: `RunAtLoad` is `false` and there is no `KeepAlive` |
+| Log | `~/Library/Logs/kapitsa-qwen35-4b.log` |
+| Data | `~/.cache/kapitsa` (models and SSD prefix cache) |
 
-When idle for 10 minutes under memory pressure, Kapitsa unloads the model from the GPU and leaves about 0.4 GB resident. The next request reloads it in under a second. The prefix cache (`--disk-cache`) grows to its cap, so keep it small.
+The server is not in `inventory.json`, Caddy, Tailscale Serve or Gatus. With `--host 0.0.0.0` it is reachable on port 8000 from the LAN and tailnet, protected by the API key; keep the plist private and never paste its `ProgramArguments` or the log if it contains the key.
 
-## Set it up again
+## Start and stop
 
-1. **Install:** download the latest macOS arm64 release from <https://github.com/nace-ai/kapitsa/releases>, then put `kapitsa` and its `kapitsa-*` helpers in `/opt/homebrew/bin` (`chmod +x`, and clear quarantine with `xattr -d com.apple.quarantine <file>` if macOS blocks it). It updates itself afterwards (`kapitsa update`).
-2. **Check the Mac and pick a model:** run `kapitsa doctor`, then pull the model with `kapitsa pull 4b` (`kapitsa --help` lists models and sizes; on the 24 GB mini, models up to about 20 GB fit).
-3. **Flags:** a bare `kapitsa serve` reads `~/.cache/kapitsa/serve.json`. The old flags were:
+The commands live in `hosts/mini/bin/` and `bin/fleet apply mini` links them into `~/.local/bin` (which is on `PATH` for both interactive and non-interactive SSH sessions):
 
-   ```json
-   ["--model", "nace-ai/Qwen3.5-4B-MLX", "--context", "49152", "--slots", "2", "--dflash", "auto", "--private", "--port", "18080", "--disk-cache", "2G", "--profile", "fast"]
-   ```
+```sh
+ssh macmini kapitsa-start     # load the job if needed, start it, wait for /health
+ssh macmini kapitsa-stop      # stop the process and unload the job
+ssh macmini kapitsa-status    # running, loaded but idle, or stopped
+```
 
-   The old setup used `--disk-cache 8G`, which filled to 7.8 GB. Use `2G`, or `0` to turn the cache off.
-4. **Start at login:** save this as `~/Library/LaunchAgents/local.kapitsa.serve.plist`, replacing `HOME` with the real home directory (`/Users/aravind-mac-mini`):
+On the mini itself, run them without `ssh`:
+
+```sh
+kapitsa-start
+kapitsa-stop
+kapitsa-status
+```
+
+How they work:
+
+- `kapitsa-start` uses `launchctl bootstrap` if the job is not loaded, then `launchctl kickstart` if `/health` is not answering. It waits up to 30 seconds for `http://127.0.0.1:8000/health`.
+- `kapitsa-stop` runs `launchctl bootout`, which terminates the process and unloads the job, then waits until the health endpoint and job are both gone.
+- macOS may register the LaunchAgent at login, but with `RunAtLoad` off and no `KeepAlive` it stays idle until `kapitsa-start`.
+
+## Using it
+
+From the Air:
+
+```sh
+ssh -L 8000:127.0.0.1:8000 macmini
+```
+
+Then open <http://127.0.0.1:8000> for the chat page, or point an API client at `http://127.0.0.1:8000/v1` with model `qwen3.5-4b` and the API key from the plist. On the mini, `kapitsa claude` (or `codex`, `opencode`, …) can use the running server.
+
+## Setup and changes
+
+1. Install Kapitsa (`brew install kapitsa`) and pull the model (`kapitsa pull 4b`).
+2. Save the launch agent as `~/Library/LaunchAgents/ai.nace.kapitsa.qwen35-4b.plist` with mode `600`. Fill in the real home directory and API key; **keep `RunAtLoad` false and omit `KeepAlive`**:
 
    ```xml
    <?xml version="1.0" encoding="UTF-8"?>
    <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
    <plist version="1.0"><dict>
-     <key>Label</key><string>local.kapitsa.serve</string>
+     <key>Label</key><string>ai.nace.kapitsa.qwen35-4b</string>
      <key>ProgramArguments</key><array>
        <string>/opt/homebrew/bin/kapitsa</string><string>serve</string>
+       <string>--model</string><string>4b</string>
+       <string>--host</string><string>0.0.0.0</string>
+       <string>--port</string><string>8000</string>
+       <string>--api-key</string><string>REPLACE_WITH_API_KEY</string>
      </array>
      <key>EnvironmentVariables</key><dict>
-       <key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+       <key>PATH</key><string>/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
      </dict>
-     <key>WorkingDirectory</key><string>HOME</string>
-     <key>RunAtLoad</key><true/>
-     <key>KeepAlive</key><true/>
-     <key>ThrottleInterval</key><integer>10</integer>
-     <key>ProcessType</key><string>Interactive</string>
-     <key>StandardOutPath</key><string>HOME/Library/Logs/kapitsa.log</string>
-     <key>StandardErrorPath</key><string>HOME/Library/Logs/kapitsa.log</string>
+     <key>RunAtLoad</key><false/>
+     <key>StandardOutPath</key><string>/Users/aravind-mac-mini/Library/Logs/kapitsa-qwen35-4b.log</string>
+     <key>StandardErrorPath</key><string>/Users/aravind-mac-mini/Library/Logs/kapitsa-qwen35-4b.log</string>
    </dict></plist>
    ```
 
-   Then load it and check it:
-
-   ```bash
-   launchctl bootstrap "gui/$(id -u)" ~/Library/LaunchAgents/local.kapitsa.serve.plist
-   curl -sf http://127.0.0.1:18080/health && tail ~/Library/Logs/kapitsa.log
-   ```
-
-   After changing `serve.json`, restart it with `launchctl kickstart -k "gui/$(id -u)/local.kapitsa.serve"`.
-5. **Use it:** from the Air, `ssh -L 18080:127.0.0.1:18080 macmini`, then open <http://127.0.0.1:18080> for the chat page, or point a client at `http://127.0.0.1:18080/v1` with model `qwen3.5-4b`. On the mini, `kapitsa claude` (or `codex`, `opencode`, …) starts a coding agent on the running server.
-6. **Rex action (optional):** add this to `hosts/mini/rex/init.lua`, push, run `bin/fleet sync mini`, then `rex config reload` on the mini. `rex do kapitsa` starts the agent if `/health` fails, and `rex do kapitsa restart=true` restarts it.
-
-   ```lua
-   local KAPITSA_JOB   = "local.kapitsa.serve"
-   local KAPITSA_PLIST = os.getenv("HOME") .. "/Library/LaunchAgents/" .. KAPITSA_JOB .. ".plist"
-   local KAPITSA_URL   = "http://127.0.0.1:18080"
-
-   local function kapitsa_healthy()
-     local r = rex.exec({ "curl", "-sf", "-m", "2", KAPITSA_URL .. "/health" }, { timeout = 5 })
-     return r ~= nil and r.ok
-   end
-
-   rex.action{
-     name        = "kapitsa",
-     title       = "Start Kapitsa Server",
-     description = "Start or restart the kapitsa launchd agent",
-     args        = { restart = "boolean?" },
-     run = function(ctx, args)
-       if not args.restart and kapitsa_healthy() then
-         return { status = "running", url = KAPITSA_URL }
-       end
-       local r = rex.exec({ "sh", "-c",
-         'd="gui/$(id -u)"; launchctl print "$d/' .. KAPITSA_JOB .. '" >/dev/null 2>&1 ' ..
-         '|| launchctl bootstrap "$d" "' .. KAPITSA_PLIST .. '"; ' ..
-         'launchctl kickstart ' .. (args.restart and "-k " or "") .. '"$d/' .. KAPITSA_JOB .. '"' },
-         { timeout = 20 })
-       if r == nil or not r.ok then
-         error("launchctl failed: " .. (r and r.stderr or "?"), 0)
-       end
-       return { status = args.restart and "restarted" or "started", url = KAPITSA_URL,
-                log = "~/Library/Logs/kapitsa.log" }
-     end,
-   }
-   ```
-
-7. **Fleet docs:** list the agent in `hosts/mini/README.md` (Runs line and the launchd agents row). To reach it through the edge proxy or show it on the portal, add it to `inventory.json` and expose the port on the tailnet the way 9108 is.
-
-## Remove it
-
-```bash
-launchctl bootout "gui/$(id -u)/local.kapitsa.serve"
-rm -f ~/Library/LaunchAgents/local.kapitsa.serve.plist ~/Library/Logs/kapitsa.log
-rm -f /opt/homebrew/bin/kapitsa /opt/homebrew/bin/kapitsa-*
-rm -rf ~/.cache/kapitsa
-```
-
-Then take the `kapitsa` action out of `hosts/mini/rex/init.lua`, deploy it and run `rex config reload`.
+   Set permissions with `chmod 600 ~/Library/LaunchAgents/ai.nace.kapitsa.qwen35-4b.plist`.
+3. From the workstation, `bin/fleet apply mini` links the start, stop and status commands. Leave Kapitsa stopped by default (`kapitsa-stop`).
+4. After editing the plist, run `kapitsa-stop` then `kapitsa-start` to apply the change. Do not print the plist: it contains the API key.

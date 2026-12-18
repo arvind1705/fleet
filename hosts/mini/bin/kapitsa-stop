@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Stop Kapitsa and unload its launchd job. It starts again only on demand.
+set -euo pipefail
+
+label="ai.nace.kapitsa.qwen35-4b"
+domain="gui/$(id -u)"
+url="http://127.0.0.1:8000/health"
+
+if launchctl print "$domain/$label" >/dev/null 2>&1; then
+  launchctl bootout "$domain/$label" >/dev/null 2>&1 || true
+fi
+
+for _ in $(seq 1 40); do
+  if ! curl -fsS -m 1 "$url" >/dev/null 2>&1 && ! launchctl print "$domain/$label" >/dev/null 2>&1; then
+    echo "Kapitsa is stopped."
+    exit 0
+  fi
+  sleep 0.25
+done
+
+echo "Kapitsa is still running; check: launchctl print $domain/$label" >&2
+exit 1

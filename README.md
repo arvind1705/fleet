@@ -74,11 +74,11 @@ edge/                     devbox role: render.py -> Caddyfile, dnsmasq.conf, mDN
 portal/                   the fleet dashboard (static; reads /inventory.json and /api/nodes/<node>/system)
 stacks/                   Docker Compose stacks, stacks.sh, setup-stacks.sh, stack@.service
 hosts/devbox/             devbox notes (README) and OS hardening in system/ (logind, ssh, wifi, apt, sysctl, zswap, media LAN filter)
-hosts/mini/               Mac mini notes (README), setup-macos.sh, setup-tailscale.sh, sshd and launchd files
+hosts/mini/               Mac mini notes (README), setup-macos.sh, setup-tailscale.sh, sshd, launchd and on-demand commands
 hosts/ssh_config.example  workstation SSH aliases (LAN, falling back to Tailscale)
 rex/                      how Rex clients connect over SSH
 docs/onboarding.md        checklist for adding a machine or handing the fleet to an agent
-docs/kapitsa.md           removed local LLM server on the mini: how to set it up again
+docs/kapitsa.md           on-demand local LLM server on the mini: start/stop commands and setup
 scripts/                  inv.py (inventory queries), expose-tailnet.sh, validate.sh
 ```
 

@@ -83,6 +83,9 @@ apply_node() {
   fi
   echo "==> [$n] agent"; ssh "$ssh" "FLEET_NODE=$n '$dir/agent/install-agent.sh'"
   echo "==> [$n] tailnet exposure"; ssh "$ssh" "FLEET_NODE=$n '$dir/scripts/expose-tailnet.sh'"
+  if [[ -x "$FLEET_DIR/hosts/$n/apply.sh" ]]; then
+    echo "==> [$n] host"; ssh "$ssh" "$dir/hosts/$n/apply.sh"
+  fi
 }
 
 status() {

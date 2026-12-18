@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Start Kapitsa on demand through launchd. It does not start at boot or login.
+set -euo pipefail
+
+label="ai.nace.kapitsa.qwen35-4b"
+plist="$HOME/Library/LaunchAgents/$label.plist"
+domain="gui/$(id -u)"
+url="http://127.0.0.1:8000/health"
+
+[[ -f "$plist" ]] || { echo "Kapitsa launch agent not found: $plist" >&2; exit 1; }
+
+if ! launchctl print "$domain/$label" >/dev/null 2>&1; then
+  launchctl bootstrap "$domain" "$plist"
+fi
+
+if ! curl -fsS -m 1 "$url" >/dev/null 2>&1; then
+  launchctl kickstart "$domain/$label"
+fi
+
+for _ in $(seq 1 60); do
+  if curl -fsS -m 1 "$url" >/dev/null 2>&1; then
+    echo "Kapitsa is running: http://127.0.0.1:8000"
+    exit 0
+  fi
+  sleep 0.5
+done
+
+echo "Kapitsa did not become healthy at $url; see ~/Library/Logs/kapitsa-qwen35-4b.log" >&2
+exit 1
