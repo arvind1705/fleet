@@ -52,7 +52,7 @@ If devbox itself is lost, install restic on another machine, mount/copy the repo
 
 The devbox watchdog checks the fleet agent over both the tailnet (`http://100.109.219.37/api/nodes/devbox/system`) and the LAN (`http://192.168.0.128/api/nodes/devbox/system`). It alerts after 3 consecutive failed checks (about 3 minutes) and sends a recovery message on the first successful check. Its webhook is stored only on the mini at `~/.config/fleet/discord-webhook` (mode `600`), copied from devbox's monitoring `.env`; the script and launchd unit are in `hosts/mini/` and installed by `bin/fleet apply mini`. Logs: `~/Library/Logs/fleet-devbox-watch.log`.
 
-**Known gap:** if both machines are offline/dead at once, neither can send a Discord alert. A small external dead-man's-switch (for example healthchecks.io or UptimeRobot pinging the public status endpoint) is the missing piece for true always-on alerting.
+**Known gap:** if both machines are offline/dead at once, neither can send a Discord alert. A small external dead-man's-switch (for example healthchecks.io or UptimeRobot pinging the public status endpoint) is the missing piece for true always-on alerting. If the Discord webhook is rotated, update devbox's `stacks/monitoring/.env` and the mini's `~/.config/fleet/discord-webhook` together.
 
 ## Not yet backed up
 
