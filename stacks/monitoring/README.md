@@ -1,9 +1,10 @@
 # Monitoring
 
-Scheduled health checks for the whole fleet, with alerts pushed to the phone.
+Scheduled health checks for the whole fleet, with alerts pushed to the phone and optionally Discord.
 
 - **Gatus** checks every service and node every one to two minutes and keeps the history. The status page is at <http://status.home.arpa> (and `status.local` on the LAN).
 - **ntfy** delivers the alerts. It listens on `127.0.0.1:8090` and is published only to the tailnet at `https://dev-linux.tail6f092f.ts.net:8444`. Alerts go to the `fleet` topic.
+- **Discord** (optional) receives the same alerts and recoveries through a channel webhook. See [Discord](#discord-optional).
 
 Both run on devbox (`stack@monitoring`) with host networking, so the checks see the same names and ports as devbox itself. Together they use well under 100 MB of RAM.
 
@@ -15,7 +16,7 @@ The Gatus config is generated from `inventory.json` by `edge/render.py` and inst
 |---|---|---|
 | Each service, at the URL people use (`url`, else `http://<name_host>.home.arpa`) plus its extra `checks` URLs | inventory `services` | 3 failed checks (3 minutes) |
 | Services with no such URL (e.g. EasyCLIProxyAPI) | the node's fleet agent reports the service as `up` | 3 minutes |
-| `Resources` (per machine): agent reachable, disk, memory, swap, Tailscale running | `/api/nodes/<node>/system` via `fleet.local` | 2 failed checks (4 minutes) |
+| `Resources` (per machine): agent reachable, disk, memory, swap, Tailscale running | `/api/nodes/<node>/system` via the edge's loopback (`127.0.0.1`) | 2 failed checks (4 minutes) |
 | `CPU load` (per machine): 5-minute load average above 85% of `cpu_threads`, checked every 5 minutes | same | 6 failed checks (30 minutes) |
 | `UPS` (nodes with `"ups": true`): agent reports the UPS present, on AC power and above `ups_percent` | same | 3 failed checks (3 minutes) |
 
@@ -39,6 +40,27 @@ ssh devbox '~/dev/fleet/stacks/setup-stacks.sh'   # enables stack@monitoring at 
 bin/fleet stacks devbox up monitoring
 bin/fleet check
 ```
+
+## Discord (optional)
+
+Gatus has a native Discord alert provider. Every alert the status page defines (services, `Resources`, `CPU load`, `UPS`) can go to a Discord channel as well as ntfy, with the same failure/success thresholds and a resolve message.
+
+1. In Discord, open **Server Settings → Integrations → Webhooks → New Webhook**, pick the channel and copy the webhook URL.
+2. On devbox, put the URL in the stack-local `.env` (gitignored, never synced, mode `600`):
+
+   ```sh
+   ssh devbox 'umask 077; printf "DISCORD_WEBHOOK_URL=%s\n" "<webhook-url>" > ~/dev/fleet/stacks/monitoring/.env'
+   ```
+
+3. From the workstation, re-render and recreate Gatus, then check:
+
+   ```sh
+   bin/fleet apply devbox
+   bin/fleet stacks devbox up monitoring
+   bin/fleet check
+   ```
+
+`edge/render.py` only emits the `discord` provider and per-endpoint Discord alerts when `DISCORD_WEBHOOK_URL` is non-empty; `setup-edge.sh` reads it from `stacks/monitoring/.env` at render time. The generated config references `${DISCORD_WEBHOOK_URL}`, and the compose file passes the variable into the Gatus container, so the webhook itself is never written to the repo or `/etc/fleet`. To stop Discord alerts, remove the `.env` file and repeat the two commands. Discord receives alert and resolve messages; the live dashboard stays at the status page.
 
 ## Phone
 

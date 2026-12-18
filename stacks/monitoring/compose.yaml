@@ -18,6 +18,8 @@ services:
     environment:
       GATUS_CONFIG_PATH: /config
       GATUS_LOG_LEVEL: WARN
+      # Optional Discord webhook for alerts, set in this stack's .env (gitignored).
+      DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-}
     volumes:
       - /etc/fleet/gatus:/config:ro
       - gatus:/data

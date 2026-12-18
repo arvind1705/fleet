@@ -6,6 +6,13 @@ set -euo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 FLEET_DIR="$(dirname "$DIR")"
 OUT="$(mktemp -d)"; trap 'rm -rf "$OUT"' EXIT
+
+# Optional Discord webhook for Gatus lives only in the host-local stack .env
+# (gitignored, never synced). render.py enables Discord alerts when it is set.
+if [[ -z "${DISCORD_WEBHOOK_URL:-}" && -f "$FLEET_DIR/stacks/monitoring/.env" ]]; then
+  DISCORD_WEBHOOK_URL="$(sed -n 's/^DISCORD_WEBHOOK_URL=//p' "$FLEET_DIR/stacks/monitoring/.env" | tail -n 1)"
+  export DISCORD_WEBHOOK_URL
+fi
 python3 "$DIR/render.py" "$OUT" >/dev/null
 
 changed() { ! sudo cmp -s "$1" "$2"; }
