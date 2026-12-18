@@ -21,6 +21,10 @@ The Fleet portal links EasyCLIProxyAPI's management page (`http://cliproxy.local
 health-checks `GET /` through the edge. Fleet never calls its management API: failed management
 requests get the caller's IP banned, and through the edge every browser shares devbox's tailnet IP.
 
+## UPS
+
+A UT2200EG UPS connects over USB (`Transport Type: USB`, `Type: UPS`). macOS exposes its battery through `pmset -g ps` / `pmset -g ps -xml`; no NUT or other driver is installed. The fleet agent reads the plist and publishes `percent`, `source` (`AC Power` / `Battery Power`), `on_battery`, `charging`, `runtime_minutes`, `transport` and `voltage` under `ups` in `/system`; the portal shows a UPS meter on the mini's card and a UPS block in Details. If `pmset` stops listing the UPS after a reconnect, check `pmset -g ps -xml` first.
+
 ## Setting up a Mac like this one
 
 Run these in order on a fresh Mac. Steps marked *manual* need the GUI or a password.

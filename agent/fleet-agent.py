@@ -2,7 +2,7 @@
 """Fleet node agent: a small, dependency-free telemetry daemon for Linux and macOS.
 
 Serves JSON on 127.0.0.1:<agent_port> (default 9108):
-  GET  /system            CPU, memory, swap, disk, network, processes,
+  GET  /system            CPU, memory, swap, disk, network, UPS, processes,
                           containers and health of this node's services
   GET  /stacks/<name>     state of a controllable Compose stack
   POST /stacks/<name>     {"action": "start" | "stop"} (only stacks listed
@@ -15,6 +15,7 @@ import ctypes
 import json
 import os
 import platform
+import plistlib
 import re
 import shutil
 import socket
@@ -304,6 +305,35 @@ class Collector:
         with open("/proc/uptime") as f:
             return int(float(f.read().split()[0]))
 
+    def _ups(self):
+        """External UPS state from pmset on macOS (None if no UPS is attached)."""
+        if not IS_MAC:
+            return None
+        code, out = run(["pmset", "-g", "ps", "-xml"], timeout=3)
+        if code != 0 or not out.strip():
+            return None
+        try:
+            info = plistlib.loads(out.encode())
+        except Exception:
+            return None
+        if not info.get("Is Present") or info.get("Type") != "UPS":
+            return None
+        current, maximum = info.get("Current Capacity"), info.get("Max Capacity") or 100
+        percent = round(100.0 * current / maximum, 1) if isinstance(current, int) and maximum else None
+        minutes = info.get("Time to Empty")
+        voltage = info.get("Voltage")
+        return {
+            "name": info.get("Name"),
+            "present": True,
+            "percent": percent,
+            "source": info.get("Power Source State"),
+            "on_battery": (info.get("Power Source State") or "") != "AC Power",
+            "charging": bool(info.get("Is Charging")),
+            "runtime_minutes": minutes if isinstance(minutes, int) and minutes > 0 else None,
+            "transport": info.get("Transport Type"),
+            "voltage": round(voltage / 1000.0) if isinstance(voltage, int) and voltage > 0 else None,
+        }
+
     def _processes(self):
         args = ["ps", "-Ao", "pcpu=,rss=,comm="] if IS_MAC else ["ps", "-eo", "pcpu=,rss=,comm="]
         code, out = run(args)
@@ -536,6 +566,7 @@ class Collector:
             "memory": dict(self._memory(), pressure=slow.get("memory_pressure")),
             "disk": self._disk(),
             "network": self._network(),
+            "ups": self._ups(),
             "uptime_seconds": self._uptime(),
             "top_processes": (slow.get("processes") or {}).get("cpu", []),
             "processes": slow.get("processes"),

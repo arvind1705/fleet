@@ -156,6 +156,7 @@ const uptime = (s) => {
   const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
   return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`;
 };
+const minutes = (m) => (m == null ? '–' : m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`);
 const level = (p) => (p >= 90 ? 'crit' : p >= 75 ? 'hot' : '');
 const slowStale = (d) => !d || !d.slow_sampled_at || Date.now() / 1000 - d.slow_sampled_at > 45;
 const detailsStale = (d) => !d || !d.details_sampled_at || Date.now() / 1000 - d.details_sampled_at > 90;
@@ -178,6 +179,16 @@ function meter(label, pct, detail, warn = true) {
   const p = Math.max(0, Math.min(100, pct || 0));
   return `<div class="meter"><div class="meter-top"><span>${label}</span><span><b>${p.toFixed(0)}%</b>${detail ? ' · ' + detail : ''}</span></div>
     <div class="bar"><i class="${warn ? level(p) : ''}" style="width:${p}%"></i></div></div>`;
+}
+
+// UPS battery: unlike CPU and memory, a low reading is the bad one.
+function upsMeter(u) {
+  const p = Math.max(0, Math.min(100, u.percent || 0));
+  const cls = u.on_battery ? (p <= 20 ? 'crit' : p <= 40 ? 'hot' : '') : '';
+  const detail = [u.on_battery ? 'on battery' : 'on AC',
+    u.runtime_minutes != null ? `${minutes(u.runtime_minutes)} runtime` : ''].filter(Boolean).join(' · ');
+  return `<div class="meter"><div class="meter-top"><span>UPS · ${esc(u.name || 'battery')}</span><span><b>${p.toFixed(0)}%</b> · ${esc(detail)}</span></div>
+    <div class="bar"><i class="${cls}" style="width:${p}%"></i></div></div>`;
 }
 
 // What a `tailscale serve` route forwards to, named from the inventory.
@@ -216,6 +227,7 @@ function nodeCard(id) {
   let body = meter(`CPU · ${c.threads} threads`, c.percent, '');
   body += meter(d.os === 'macos' ? 'Memory (estimate)' : 'Memory', m.percent, `${bytes(m.used)} of ${bytes(m.total)}`, false);
   body += meter('Disk', k.percent, `${bytes(k.used)} of ${bytes(k.total)}`);
+  if (d.ups && d.ups.percent != null) body += upsMeter(d.ups);
 
   for (const stack of meta.controls || []) {
     const st = off || slowStale(d) ? 'unknown' : (d.stacks || {})[stack] || 'unknown';
@@ -237,6 +249,13 @@ function nodeCard(id) {
     : `${running.length ? `<table>${ctrRows(running)}</table>` : '<div class="sub">None running</div>'}${stopped.length ? `<div class="sub" style="margin-top:6px">Stopped: ${stopped.map((x) => esc(x.name)).join(', ')}</div>` : ''}`;
   const procs = detailsStale(d) ? null : d.processes;
   const procRows = (items) => (items || []).map((p) => `<tr><td title="${esc(p.name)}">${esc(p.name)}</td><td class="r">${p.cpu.toFixed(1)}% · ${bytes(p.mem)}</td></tr>`).join('');
+  const ups = d.ups ? `<div class="block"><div class="block-title">UPS · ${esc(d.ups.name || 'battery')}</div>
+    <div class="kv">
+      <div><span>Power</span><b>${esc(d.ups.source || '–')}</b></div>
+      <div><span>Runtime</span><b>${minutes(d.ups.runtime_minutes)}</b></div>
+      <div><span>Charging</span><b>${d.ups.charging ? 'yes' : 'no'}</b></div>
+      <div><span>Link</span><b>${esc(d.ups.transport || '–')}${d.ups.voltage != null ? ' · ' + d.ups.voltage + ' V' : ''}</b></div>
+    </div></div>` : '';
 
   body += `<details data-key="details"><summary>Details</summary>
     <div class="kv">
@@ -248,6 +267,7 @@ function nodeCard(id) {
       <div><span>Cache${m.compressed != null ? ' / compressed' : ''}</span><b>${bytes(m.cached)}${m.compressed != null ? ' / ' + bytes(m.compressed) : ''}</b></div>
     </div>
     <div class="cores" title="CPU per logical processor">${cores}</div>
+    ${ups}
     ${tailscaleBlock(id, d)}
     <div class="block"><div class="block-title">Containers · ${running.length} running${stopped.length ? `, ${stopped.length} stopped` : ''}</div>${containers}</div>
     <div class="block"><div class="block-title">Top processes by CPU</div>${procs ? `<table>${procRows(procs.cpu)}</table>` : '<div class="sub">Checking…</div>'}</div>
