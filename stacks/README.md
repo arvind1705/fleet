@@ -6,7 +6,7 @@ Docker Compose stacks. `inventory.json` decides which node runs which stack (`no
 | --- | --- | --- |
 | `media-server` | devbox (boot, systemd `stack@media-server`) | Jellyfin + qBittorrent, media on devbox's HDD (`~/data/media`) |
 | [`langfuse`](langfuse/README.md) | devbox (boot, systemd `stack@langfuse`) | Shared LLM tracing with its own datastores and tailnet HTTPS endpoint |
-| [`monitoring`](monitoring/README.md) | devbox (boot, systemd `stack@monitoring`) | Gatus health checks for every service and node, ntfy alerts to the phone |
+| [`monitoring`](monitoring/README.md) | devbox (boot, systemd `stack@monitoring`) | Gatus health checks for every service and node, Discord alerts |
 
 ```bash
 stacks/stacks.sh status            # containers on this machine

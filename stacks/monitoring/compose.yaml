@@ -1,11 +1,13 @@
-# Fleet health checks (Gatus) and phone alerts (ntfy) on the edge node.
+# Fleet health checks (Gatus) on the edge node.
 #
 #   * Gatus reads /etc/fleet/gatus/config.yaml, rendered from inventory.json by
 #     edge/render.py and installed by edge/setup-edge.sh (bin/fleet apply devbox).
 #     It reloads the file on its own when it changes.
-#   * Both use the host network so they can reach loopback upstreams, the fleet
-#     agents behind Caddy and tailnet names, and both listen on 127.0.0.1 only.
-#     Caddy publishes the status page; Tailscale serve publishes ntfy to the tailnet.
+#   * Host networking lets Gatus reach loopback upstreams and the fleet agents
+#     behind Caddy. It listens on 127.0.0.1:8085 only; Caddy publishes the
+#     status page.
+#   * Alerts go to Discord through the webhook in this stack's .env (gitignored,
+#     never synced) via the DISCORD_WEBHOOK_URL variable below.
 
 name: monitoring
 
@@ -18,47 +20,12 @@ services:
     environment:
       GATUS_CONFIG_PATH: /config
       GATUS_LOG_LEVEL: WARN
-      # Optional Discord webhook for alerts, set in this stack's .env (gitignored).
       DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-}
     volumes:
       - /etc/fleet/gatus:/config:ro
       - gatus:/data
     cpu_shares: 256
     mem_limit: 128m
-    depends_on:
-      ntfy:
-        condition: service_healthy
-
-  ntfy:
-    image: binwiederhier/ntfy:v2.38.4
-    container_name: ntfy
-    restart: unless-stopped
-    network_mode: host
-    command: [serve]
-    environment:
-      # The phone subscribes at this URL; it must match for iOS push to work.
-      NTFY_BASE_URL: ${NTFY_BASE_URL:-https://dev-linux.tail6f092f.ts.net:8444}
-      NTFY_LISTEN_HTTP: 127.0.0.1:8090
-      NTFY_BEHIND_PROXY: "true"
-      NTFY_CACHE_FILE: /var/cache/ntfy/cache.db
-      NTFY_CACHE_DURATION: 72h
-      # iOS cannot keep a connection open: ntfy.sh relays a wake-up carrying only
-      # a hash of the topic URL, and the app then fetches the message from here.
-      NTFY_UPSTREAM_BASE_URL: https://ntfy.sh
-      NTFY_ENABLE_SIGNUP: "false"
-      NTFY_ENABLE_LOGIN: "false"
-      TZ: ${TZ:-Etc/UTC}
-    volumes:
-      - ntfy:/var/cache/ntfy
-    cpu_shares: 256
-    mem_limit: 128m
-    healthcheck:
-      test: [CMD-SHELL, "wget -q --tries=1 -O- http://127.0.0.1:8090/v1/health | grep -q '\"healthy\":true'"]
-      interval: 30s
-      timeout: 5s
-      retries: 5
-      start_period: 10s
 
 volumes:
   gatus:
-  ntfy:

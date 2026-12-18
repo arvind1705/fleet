@@ -23,7 +23,7 @@ requests get the caller's IP banned, and through the edge every browser shares d
 
 ## UPS
 
-A UT2200EG UPS connects over USB (`Transport Type: USB`, `Type: UPS`). macOS exposes its battery through `pmset -g ps` / `pmset -g ps -xml`; no NUT or other driver is installed. The fleet agent reads the plist and publishes `percent`, `source` (`AC Power` / `Battery Power`), `on_battery`, `charging`, `runtime_minutes`, `transport` and `voltage` under `ups` in `/system`; the portal shows a UPS meter on the mini's card and a UPS block in Details. Gatus checks the mini's UPS (`"ups": true` in `inventory.json`): it alerts through Discord (ntfy fallback) when the UPS switches to battery, drops to `monitoring.defaults.ups_percent` (30%), or disappears. If `pmset` stops listing the UPS after a reconnect, check `pmset -g ps -xml` first.
+A UT2200EG UPS connects over USB (`Transport Type: USB`, `Type: UPS`). macOS exposes its battery through `pmset -g ps` / `pmset -g ps -xml`; no NUT or other driver is installed. The fleet agent reads the plist and publishes `percent`, `source` (`AC Power` / `Battery Power`), `on_battery`, `charging`, `runtime_minutes`, `transport` and `voltage` under `ups` in `/system`; the portal shows a UPS meter on the mini's card and a UPS block in Details. Gatus checks the mini's UPS (`"ups": true` in `inventory.json`): it alerts through Discord when the UPS switches to battery, drops to `monitoring.defaults.ups_percent` (30%), or disappears. If `pmset` stops listing the UPS after a reconnect, check `pmset -g ps -xml` first.
 
 ## Setting up a Mac like this one
 

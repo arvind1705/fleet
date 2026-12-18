@@ -9,14 +9,14 @@ Headless Ubuntu box (2 cores / 4 threads, 8 GB, 1 TB HDD) on wired Ethernet (`en
 | Fleet edge | `caddy` (proxy and portal at `/srv/fleet-portal`), `fleet-dns` (dnsmasq for `*.home.arpa` on the tailnet IP), `fleet-mdns` (`*.local` via Avahi), `fleet-agent` |
 | Media | `stack@media-server` (Jellyfin, qBittorrent; containers `unless-stopped`) |
 | Tracing | [`stack@langfuse`](../../stacks/langfuse/README.md) (shared Langfuse and its datastores) |
-| Monitoring | [`stack@monitoring`](../../stacks/monitoring/README.md) (Gatus at `status.home.arpa`, Discord alerts; ntfy fallback on tailnet HTTPS 8444; config in `/etc/fleet/gatus/`) |
+| Monitoring | [`stack@monitoring`](../../stacks/monitoring/README.md) (Gatus at `status.home.arpa`, Discord alerts; config in `/etc/fleet/gatus/`) |
 | Network and security | `tailscaled`, `ssh` (key-only), `media-lan-filter` (iptables `MEDIA-LAN` in `DOCKER-USER`; `netfilter-persistent` is disabled so no stale snapshot is restored), `avahi-daemon`, `wifi-powersave-off` |
 | System | `docker`, `zswap-enable`, `unattended-upgrades`, `devbox-display-off.timer` (panel off 10 minutes after boot), plus Ubuntu defaults |
 | Rex | Personal server for `aravind`: `systemctl --user` `rex.socket` (socket-activated, lingering on), enabled at boot (`systemctl --user enable rex.service`). Local sockets only; clients connect with `ssh://devbox` (see `rex/README.md`). The packaged system `rex.service` and `rex-login-server.service` (account `rex`) are disabled; nothing used them. |
 
 ## Layout on the host
 
-- `~/dev/fleet`: runtime copy of this repo (rsync from the workstation, only devbox's stacks). Holds `stacks/media-server/.env`. `.deployed-revision` records the synced commit.
+- `~/dev/fleet`: runtime copy of this repo (rsync from the workstation, only devbox's stacks). Holds `stacks/media-server/.env` and the Discord webhook in `stacks/monitoring/.env`. `.deployed-revision` records the synced commit.
 - `~/dev/dotfiles`: runtime copy of the dotfiles repo.
 - `~/data/media`: media library and Jellyfin/qBittorrent config (`~/entertainment` is a compatibility symlink).
 - `~/infra/Makefile`: wrapper for `stacks/stacks.sh` (`make -C ~/infra status|health`).
@@ -48,5 +48,5 @@ Outside the fleet: a personal `systemctl --user` `opencode.service` (`opencode s
 ## Notes
 
 - Tailscale comes from Tailscale's apt repository, with Tailscale's own auto-update on (`tailscale set --auto-update`).
-- `tailscale serve` changes need `sudo` here (no operator is set). The serve config (`serve_https` in `inventory.json`, applied by `scripts/expose-tailnet.sh`) forwards HTTPS 443 to Caddy, 8096/8081 to the media apps, 8443/10000 to Langfuse and its signed attachment endpoint, and 8444 to ntfy, all on `dev-linux.<tailnet>.ts.net`. Tailscale names its HTTPS routes after the machine's tailnet name, so renaming the machine strands the old routes; remove them with `sudo tailscale serve status --json`, edit, `sudo tailscale serve set-raw`.
+- `tailscale serve` changes need `sudo` here (no operator is set). The serve config (`serve_https` in `inventory.json`, applied by `scripts/expose-tailnet.sh`) forwards HTTPS 443 to Caddy, 8096/8081 to the media apps, and 8443/10000 to Langfuse and its signed attachment endpoint, all on `dev-linux.<tailnet>.ts.net`. Tailscale names its HTTPS routes after the machine's tailnet name, so renaming the machine strands the old routes; remove them with `sudo tailscale serve status --json`, edit, `sudo tailscale serve set-raw`.
 - Jellyfin transcoding is heavy for 2 cores; clients should direct-play where possible.
