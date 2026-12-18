@@ -17,8 +17,9 @@ The Gatus config is generated from `inventory.json` by `edge/render.py` and inst
 | Services with no such URL (e.g. EasyCLIProxyAPI) | the node's fleet agent reports the service as `up` | 3 minutes |
 | `Resources` (per machine): agent reachable, disk, memory, swap, Tailscale running | `/api/nodes/<node>/system` via `fleet.local` | 2 failed checks (4 minutes) |
 | `CPU load` (per machine): 5-minute load average above 85% of `cpu_threads`, checked every 5 minutes | same | 6 failed checks (30 minutes) |
+| `UPS` (nodes with `"ups": true`): agent reports the UPS present, on AC power and above `ups_percent` | same | 3 failed checks (3 minutes) |
 
-Limits are in `inventory.json` under `monitoring.defaults`, with per-node overrides in `monitoring.nodes`; each node's `cpu_threads` sets its load limit (devbox 3.4, mini 10.2). The load average smooths short spikes, so a brief burst neither alerts nor shows as a failed check. Services marked `optional` are shown but do not alert; `"monitor": false` leaves a service out. Recoveries are announced too.
+Limits are in `inventory.json` under `monitoring.defaults` (including `ups_percent`), with per-node overrides in `monitoring.nodes`; each node's `cpu_threads` sets its load limit (devbox 3.4, mini 10.2). The load average smooths short spikes, so a brief burst neither alerts nor shows as a failed check. The UPS check alerts on any switch to battery or when charge falls to `ups_percent`, and also if the UPS disappears. Services marked `optional` are shown but do not alert; `"monitor": false` leaves a service out. Recoveries are announced too.
 
 Limits: the load check would not have caught the December 2026 ClickHouse merge loop (one busy thread, load about 1.9 on devbox). Nothing alerts if devbox itself is down or offline, because both Gatus and ntfy run there. Notice that by the status page or the portal not loading.
 

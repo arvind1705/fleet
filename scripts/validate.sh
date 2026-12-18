@@ -32,6 +32,9 @@ for n, v in nodes.items():
 if inv.get("monitoring"):
     for n, v in nodes.items():
         assert isinstance(v.get("cpu_threads"), int), "%s: monitoring needs cpu_threads" % n
+        if v.get("ups"):
+            lim = {**inv["monitoring"]["defaults"], **inv["monitoring"].get("nodes", {}).get(n, {})}
+            assert isinstance(lim.get("ups_percent"), (int, float)), "%s: UPS monitoring needs ups_percent" % n
 print("inventory ok")
 PY
 

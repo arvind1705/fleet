@@ -45,6 +45,7 @@
       "title": "Mac mini",
       "role": "Compute, agents",
       "os": "macos",
+      "ups": true,
       "lan_ip": "192.168.0.163",
       "tailscale_ip": "100.85.3.99",
       "tailscale_name": "mac-mini",
@@ -164,6 +165,7 @@
       "disk_percent": 85,
       "memory_percent": 90,
       "swap_percent": 80,
+      "ups_percent": 30,
       "load_per_thread": 0.85,
       "load_minutes": 30
     },

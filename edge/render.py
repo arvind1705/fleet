@@ -247,6 +247,15 @@ def gatus_config(inv):
             "[BODY].cpu.load[1] < %s" % load,
         ], interval="5m", failures=max(1, lim["load_minutes"] // 5),
             desc="5-minute load above %s for %s minutes" % (load, lim["load_minutes"])))
+        if node.get("ups"):
+            endpoints.append(endpoint("UPS", node["title"], url, [
+                "[STATUS] == 200",
+                "[BODY].ups.present == true",
+                "[BODY].ups.on_battery == false",
+                "[BODY].ups.percent > %s" % lim["ups_percent"],
+            ], interval="1m", failures=3,
+                desc="UPS is on battery or its charge is at or below %s%% (expected on AC power above %s%%)" % (
+                    lim["ups_percent"], lim["ups_percent"])))
 
     host, port = status["upstream"].rsplit(":", 1)
     cfg = {
