@@ -3,6 +3,7 @@
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+FLEET_ROOT="$(cd "$DIR/../.." && pwd)"
 mkdir -p "$HOME/.local/bin" "$HOME/Library/LaunchAgents" "$HOME/Library/Logs"
 
 for cmd in kapitsa-start kapitsa-stop kapitsa-status fleet-devbox-watch; do
@@ -10,7 +11,7 @@ for cmd in kapitsa-start kapitsa-stop kapitsa-status fleet-devbox-watch; do
 done
 
 plist="$HOME/Library/LaunchAgents/local.fleet.devbox-watch.plist"
-sed -e "s#__HOME__#$HOME#g" -e "s#__FLEET_DIR__#$DIR#g" \
+sed -e "s#__HOME__#$HOME#g" -e "s#__FLEET_ROOT__#$FLEET_ROOT#g" \
   "$DIR/launchd/local.fleet.devbox-watch.plist" > "$plist.tmp"
 install -m 0644 "$plist.tmp" "$plist"
 rm -f "$plist.tmp"

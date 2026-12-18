@@ -6,7 +6,7 @@
   <key>ProgramArguments</key>
   <array>
     <string>/bin/bash</string>
-    <string>__FLEET_DIR__/hosts/mini/bin/fleet-devbox-watch</string>
+    <string>__FLEET_ROOT__/hosts/mini/bin/fleet-devbox-watch</string>
   </array>
   <key>EnvironmentVariables</key>
   <dict>
