@@ -22,9 +22,7 @@ The Fleet portal links EasyCLIProxyAPI's management page (`http://cliproxy.local
 health-checks `GET /` through the edge. Fleet never calls its management API: failed management
 requests get the caller's IP banned, and through the edge every browser shares devbox's tailnet IP.
 
-## Backups and devbox watchdog
-
-The mini hosts the encrypted restic backup of devbox's fleet configs, `.env` secrets and media-server configuration in `~/backups/restic-devbox` (daily via `fleet-backup.timer` on devbox). The recovery password is in `~/backups/restic-devbox-password` (mode `600`). See [docs/backup.md](../../docs/backup.md).
+## Devbox watchdog
 
 The launchd agent `local.fleet.devbox-watch` runs `hosts/mini/bin/fleet-devbox-watch` every 60 seconds and posts to Discord if devbox is unreachable for 3 checks and when it recovers. Its webhook lives in `~/.config/fleet/discord-webhook` (mode `600`), copied from devbox's monitoring `.env`; logs go to `~/Library/Logs/fleet-devbox-watch.log`.
 

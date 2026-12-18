@@ -78,7 +78,7 @@ hosts/mini/               Mac mini notes (README), setup-macos.sh, setup-tailsca
 hosts/ssh_config.example  workstation SSH aliases (LAN, falling back to Tailscale)
 rex/                      how Rex clients connect over SSH
 docs/onboarding.md        checklist for adding a machine or handing the fleet to an agent
-docs/backup.md            encrypted backups, restore steps and alerting gaps
+docs/config-in-git.md     fleet and dotfiles repos: what is in Git and how hosts sync
 docs/kapitsa.md           on-demand local LLM server on the mini: start/stop commands and setup
 scripts/                  inv.py (inventory queries), expose-tailnet.sh, validate.sh
 ```
@@ -118,7 +118,7 @@ Order for a full reset; each host README has the numbered steps.
 5. **Workstation (MacBook Air):** Tailscale with `hosts/air/setup-tailscale.sh` (not the app), dotfiles, this repo at `~/dev/fleet`, SSH keys and `~/.ssh/config` from `hosts/ssh_config.example`.
 6. **Check:** `bin/fleet status`, `bin/fleet check`, the portal at `http://fleet.home.arpa`, and a reboot test of each server.
 
-Private data is never in Git and needs its own backup: `stacks/*/.env`, `~/data/media` on devbox, `~/.zsh/secrets.zsh`, EasyCLIProxyAPI's `~/Library/Application Support/com.cpa.gui`, Wi-Fi passwords, SSH keys.
+Private data is never in Git: `stacks/*/.env`, `~/data/media` on devbox, `~/.zsh/secrets.zsh`, EasyCLIProxyAPI's `~/Library/Application Support/com.cpa.gui`, Wi-Fi passwords, SSH keys. It stays host-local and is not copied anywhere by the fleet.
 
 ## Machines
 
