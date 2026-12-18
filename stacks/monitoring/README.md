@@ -1,10 +1,10 @@
 # Monitoring
 
-Scheduled health checks for the whole fleet, with alerts pushed to the phone and optionally Discord.
+Scheduled health checks for the whole fleet, with alerts pushed to Discord (ntfy is the fallback when no Discord webhook is set).
 
 - **Gatus** checks every service and node every one to two minutes and keeps the history. The status page is at <http://status.home.arpa> (and `status.local` on the LAN).
-- **ntfy** delivers the alerts. It listens on `127.0.0.1:8090` and is published only to the tailnet at `https://dev-linux.tail6f092f.ts.net:8444`. Alerts go to the `fleet` topic.
-- **Discord** (optional) receives the same alerts and recoveries through a channel webhook. See [Discord](#discord-optional).
+- **Discord** receives all alerts and recoveries through a channel webhook. See [Discord](#discord-optional).
+- **ntfy** is the fallback when no Discord webhook is set. It listens on `127.0.0.1:8090` and is published only to the tailnet at `https://dev-linux.tail6f092f.ts.net:8444`. Alerts go to the `fleet` topic.
 
 Both run on devbox (`stack@monitoring`) with host networking, so the checks see the same names and ports as devbox itself. Together they use well under 100 MB of RAM.
 
@@ -41,9 +41,9 @@ bin/fleet stacks devbox up monitoring
 bin/fleet check
 ```
 
-## Discord (optional)
+## Discord (alert channel)
 
-Gatus has a native Discord alert provider. Every alert the status page defines (services, `Resources`, `CPU load`, `UPS`) can go to a Discord channel as well as ntfy, with the same failure/success thresholds and a resolve message.
+Gatus has a native Discord alert provider. When `DISCORD_WEBHOOK_URL` is set, every alert the status page defines (services, `Resources`, `CPU load`, `UPS`) goes **only** to that Discord channel — ntfy is not configured in Gatus — with the same failure/success thresholds and a resolve message.
 
 1. In Discord, open **Server Settings → Integrations → Webhooks → New Webhook**, pick the channel and copy the webhook URL.
 2. On devbox, put the URL in the stack-local `.env` (gitignored, never synced, mode `600`):
@@ -60,9 +60,9 @@ Gatus has a native Discord alert provider. Every alert the status page defines (
    bin/fleet check
    ```
 
-`edge/render.py` only emits the `discord` provider and per-endpoint Discord alerts when `DISCORD_WEBHOOK_URL` is non-empty; `setup-edge.sh` reads it from `stacks/monitoring/.env` at render time. The generated config references `${DISCORD_WEBHOOK_URL}`, and the compose file passes the variable into the Gatus container, so the webhook itself is never written to the repo or `/etc/fleet`. To stop Discord alerts, remove the `.env` file and repeat the two commands. Discord receives alert and resolve messages; the live dashboard stays at the status page.
+`edge/render.py` emits the `discord` provider and Discord endpoint alerts when `DISCORD_WEBHOOK_URL` is non-empty, and falls back to ntfy otherwise; `setup-edge.sh` reads the variable from `stacks/monitoring/.env` at render time. The generated config references `${DISCORD_WEBHOOK_URL}`, and the compose file passes the variable into the Gatus container, so the webhook itself is never written to the repo or `/etc/fleet`. To switch back to ntfy, remove the `.env` file and repeat the two commands. Discord receives alert and resolve messages; the live dashboard stays at the status page. The ntfy container still runs (it is an inventory service, health-checked on the status page) but Gatus does not alert through it while Discord is configured.
 
-## Phone
+## Phone (ntfy fallback)
 
 1. Install the **ntfy** app on the iPhone. Tailscale must be connected on the phone.
 2. Add a subscription: topic `fleet`, **Use another server**, `https://dev-linux.tail6f092f.ts.net:8444`.

@@ -150,7 +150,7 @@ def monitoring_status(inv):
     return next((s for s in inv["services"] if s["id"] == "status"), None)
 
 
-def gatus_ui(inv, status):
+def gatus_ui(inv, status, alert_target="ntfy"):
     """Make the status page look like the portal: same mark, tabs and tokens."""
     dom = inv["domain"]
     portal = "http://%s.%s/" % (inv["portal"]["names"][0], dom)
@@ -168,14 +168,14 @@ def gatus_ui(inv, status):
         "buttons": [{"name": "Overview", "link": portal},
                     {"name": "Status", "link": "http://%s.%s/" % (status["name_host"], dom)}],
         "dashboard-heading": "Status",
-        "dashboard-subheading": "Check history for every machine and service. Alerts go to ntfy.",
+        "dashboard-subheading": "Check history for every machine and service. Alerts go to %s." % alert_target,
         "default-sort-by": "group",
         "custom-css": css,
     }
 
 
 def gatus_config(inv):
-    """Gatus checks and ntfy alerts for the whole fleet, as JSON (valid YAML).
+    """Gatus checks and alerts for the whole fleet, as JSON (valid YAML).
 
     Runs on the monitoring node with host networking, so it sees the same names
     and loopback ports as that host. Every service is checked at the URL people
@@ -189,15 +189,13 @@ def gatus_config(inv):
     status = next(s for s in inv["services"] if s["id"] == "status")
 
     discord = bool(os.environ.get("DISCORD_WEBHOOK_URL", "").strip())
+    alert_type = "discord" if discord else "ntfy"
 
     def alerts(failures=3, desc=None):
-        out = []
-        for kind in ("ntfy", "discord") if discord else ("ntfy",):
-            a = {"type": kind, "failure-threshold": failures, "success-threshold": 2, "send-on-resolved": True}
-            if desc:
-                a["description"] = desc
-            out.append(a)
-        return out
+        a = {"type": alert_type, "failure-threshold": failures, "success-threshold": 2, "send-on-resolved": True}
+        if desc:
+            a["description"] = desc
+        return [a]
 
     def endpoint(name, group, url, conditions, interval="1m", failures=3, alert=True, desc=None):
         ep = {"name": name, "group": group, "url": url, "interval": interval,
@@ -265,19 +263,21 @@ def gatus_config(inv):
                     lim["ups_percent"], lim["ups_percent"])))
 
     host, port = status["upstream"].rsplit(":", 1)
-    alerting = {"ntfy": {
-        "url": "http://%s" % ntfy["upstream"],
-        "topic": mon["ntfy_topic"],
-        "priority": 4,
-        "click": "http://%s.%s/" % (status["name_host"], dom),
-    }}
     if discord:
-        # The URL comes from the container environment (host-local .env), not the repo.
-        alerting["discord"] = {"webhook-url": "${DISCORD_WEBHOOK_URL}", "title": "Fleet"}
+        # Discord only when configured; the URL comes from the container
+        # environment (host-local .env), never from the repo.
+        alerting = {"discord": {"webhook-url": "${DISCORD_WEBHOOK_URL}", "title": "Fleet"}}
+    else:
+        alerting = {"ntfy": {
+            "url": "http://%s" % ntfy["upstream"],
+            "topic": mon["ntfy_topic"],
+            "priority": 4,
+            "click": "http://%s.%s/" % (status["name_host"], dom),
+        }}
     cfg = {
         "web": {"address": host, "port": int(port)},
         "storage": {"type": "sqlite", "path": "/data/data.db"},
-        "ui": gatus_ui(inv, status),
+        "ui": gatus_ui(inv, status, "Discord" if discord else "ntfy"),
         "alerting": alerting,
         "endpoints": endpoints,
     }

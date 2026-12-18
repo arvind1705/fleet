@@ -9,7 +9,7 @@ Headless Ubuntu box (2 cores / 4 threads, 8 GB, 1 TB HDD) on wired Ethernet (`en
 | Fleet edge | `caddy` (proxy and portal at `/srv/fleet-portal`), `fleet-dns` (dnsmasq for `*.home.arpa` on the tailnet IP), `fleet-mdns` (`*.local` via Avahi), `fleet-agent` |
 | Media | `stack@media-server` (Jellyfin, qBittorrent; containers `unless-stopped`) |
 | Tracing | [`stack@langfuse`](../../stacks/langfuse/README.md) (shared Langfuse and its datastores) |
-| Monitoring | [`stack@monitoring`](../../stacks/monitoring/README.md) (Gatus at `status.home.arpa`, ntfy alerts on tailnet HTTPS 8444; config in `/etc/fleet/gatus/`) |
+| Monitoring | [`stack@monitoring`](../../stacks/monitoring/README.md) (Gatus at `status.home.arpa`, Discord alerts; ntfy fallback on tailnet HTTPS 8444; config in `/etc/fleet/gatus/`) |
 | Network and security | `tailscaled`, `ssh` (key-only), `media-lan-filter` (iptables `MEDIA-LAN` in `DOCKER-USER`; `netfilter-persistent` is disabled so no stale snapshot is restored), `avahi-daemon`, `wifi-powersave-off` |
 | System | `docker`, `zswap-enable`, `unattended-upgrades`, `devbox-display-off.timer` (panel off 10 minutes after boot), plus Ubuntu defaults |
 | Rex | Personal server for `aravind`: `systemctl --user` `rex.socket` (socket-activated, lingering on), enabled at boot (`systemctl --user enable rex.service`). Local sockets only; clients connect with `ssh://devbox` (see `rex/README.md`). The packaged system `rex.service` and `rex-login-server.service` (account `rex`) are disabled; nothing used them. |

@@ -11,7 +11,7 @@ Rule of thumb: anything CPU- or memory-heavy goes on the mini; devbox keeps ligh
 
 Fleet's [shared Langfuse stack](stacks/langfuse/README.md) runs independently on devbox.
 
-[Monitoring](stacks/monitoring/README.md) on devbox checks every service and node from the inventory and sends alerts to the phone through ntfy, and optionally to Discord.
+[Monitoring](stacks/monitoring/README.md) on devbox checks every service and node from the inventory and sends alerts to Discord (ntfy is the fallback when no Discord webhook is configured).
 
 `inventory.json` is the single source of truth: nodes, which stacks each runs, and every service with its node, name and health check. The edge config, the portal and the agents are all generated from or read it.
 
