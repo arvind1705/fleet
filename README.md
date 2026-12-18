@@ -78,6 +78,7 @@ hosts/mini/               Mac mini notes (README), setup-macos.sh, setup-tailsca
 hosts/ssh_config.example  workstation SSH aliases (LAN, falling back to Tailscale)
 rex/                      how Rex clients connect over SSH
 docs/onboarding.md        checklist for adding a machine or handing the fleet to an agent
+docs/backup.md            encrypted backups, restore steps and alerting gaps
 docs/kapitsa.md           on-demand local LLM server on the mini: start/stop commands and setup
 scripts/                  inv.py (inventory queries), expose-tailnet.sh, validate.sh
 ```

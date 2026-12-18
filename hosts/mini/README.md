@@ -12,7 +12,7 @@ Runs: T3 Code, Rex, coding agents, and EasyCLIProxyAPI (CLI proxy; listens on al
 | Login | Logs in automatically | Auto-login as `aravind-mac-mini` (needs FileVault off) |
 | Tailscale | `tailscaled` system daemon (Homebrew build), up before login | `/Library/LaunchDaemons/com.tailscale.tailscaled.plist`, state in `/var/db/tailscale` |
 | Apps at login | OrbStack, Rex, EasyCLIProxyAPI (its own `EasyCLIProxyAPI.plist` agent, `--autostart`) | Each app's "start at login" setting |
-| launchd agents | `local.fleet.agent` (`bin/fleet apply mini`), `local.t3code.autostart` (`setup-macos.sh`), `local.t3-mobile-publishing` (`bin/fleet apply mini t3-alerts`) | `~/Library/LaunchAgents` |
+| launchd agents | `local.fleet.agent` and `local.fleet.devbox-watch` (`bin/fleet apply mini`), `local.t3code.autostart` (`setup-macos.sh`), `local.t3-mobile-publishing` (`bin/fleet apply mini t3-alerts`) | `~/Library/LaunchAgents` |
 | Kapitsa (manual) | `ai.nace.kapitsa.qwen35-4b` is installed with `RunAtLoad` off and no `KeepAlive`, so it does **not** start at boot or login | `~/Library/LaunchAgents`, `kapitsa-start` / `kapitsa-stop` |
 | Tailnet ports | 9108 (agent), T3 Code over HTTPS (`https://mac-mini.<tailnet>.ts.net` -> 3773) | `tailscale serve`, persisted by Tailscale |
 | T3 Code for the edge proxy | 3773, reached directly (T3 listens on all interfaces) | `T3CODE_LAN=true` in `~/.t3/service.env` (`setup-macos.sh`) |
@@ -21,6 +21,12 @@ Runs: T3 Code, Rex, coding agents, and EasyCLIProxyAPI (CLI proxy; listens on al
 The Fleet portal links EasyCLIProxyAPI's management page (`http://cliproxy.local/management.html`) and
 health-checks `GET /` through the edge. Fleet never calls its management API: failed management
 requests get the caller's IP banned, and through the edge every browser shares devbox's tailnet IP.
+
+## Backups and devbox watchdog
+
+The mini hosts the encrypted restic backup of devbox's fleet configs, `.env` secrets and media-server configuration in `~/backups/restic-devbox` (daily via `fleet-backup.timer` on devbox). The recovery password is in `~/backups/restic-devbox-password` (mode `600`). See [docs/backup.md](../../docs/backup.md).
+
+The launchd agent `local.fleet.devbox-watch` runs `hosts/mini/bin/fleet-devbox-watch` every 60 seconds and posts to Discord if devbox is unreachable for 3 checks and when it recovers. Its webhook lives in `~/.config/fleet/discord-webhook` (mode `600`), copied from devbox's monitoring `.env`; logs go to `~/Library/Logs/fleet-devbox-watch.log`.
 
 ## Kapitsa
 

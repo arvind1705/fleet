@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Watch devbox from the Mac mini and notify Discord when it goes down or recovers.
+set -euo pipefail
+
+webhook_file="${FLEET_WATCH_WEBHOOK_FILE:-$HOME/.config/fleet/discord-webhook}"
+state_dir="${FLEET_WATCH_STATE_DIR:-$HOME/.local/state/fleet}"
+state_file="$state_dir/devbox-watch"
+urls=(
+  "${FLEET_WATCH_URL_1:-http://100.109.219.37/api/nodes/devbox/system}"
+  "${FLEET_WATCH_URL_2:-http://192.168.0.128/api/nodes/devbox/system}"
+)
+
+[[ -r "$webhook_file" ]] || exit 0
+webhook="$(tr -d '\r\n' < "$webhook_file")"
+[[ -n "$webhook" ]] || exit 0
+
+mkdir -p "$state_dir"
+status="up"
+fails=0
+if [[ -f "$state_file" ]]; then
+  read -r status fails < "$state_file" || true
+fi
+[[ "$status" == "down" ]] || status="up"
+[[ "$fails" =~ ^[0-9]+$ ]] || fails=0
+
+send() {
+  local msg="$1" payload
+  payload="$(python3 -c 'import json,sys; print(json.dumps({"content": sys.argv[1]}))' "$msg")"
+  curl -fsS -m 10 -H 'Content-Type: application/json' --data "$payload" "$webhook" >/dev/null
+}
+
+reachable=0
+for url in "${urls[@]}"; do
+  if curl -fsS -m 8 -o /dev/null "$url" 2>/dev/null; then
+    reachable=1
+    break
+  fi
+done
+
+if (( reachable )); then
+  if [[ "$status" == "down" ]]; then
+    send ":white_check_mark: devbox is reachable again from mac-mini."
+    echo "$(date -u +%FT%TZ) devbox recovered"
+  fi
+  status="up"
+  fails=0
+else
+  fails=$((fails + 1))
+  if [[ "$status" == "up" && "$fails" -ge 3 ]]; then
+    send ":rotating_light: devbox is unreachable from mac-mini (3 failed checks). Check power/network; Gatus for the mini runs on devbox and cannot alert while devbox is down."
+    status="down"
+    echo "$(date -u +%FT%TZ) devbox down after $fails failed checks"
+  fi
+fi
+
+printf '%s %s\n' "$status" "$fails" > "$state_file.tmp"
+mv "$state_file.tmp" "$state_file"

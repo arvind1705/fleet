@@ -3,10 +3,19 @@
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-mkdir -p "$HOME/.local/bin"
+mkdir -p "$HOME/.local/bin" "$HOME/Library/LaunchAgents" "$HOME/Library/Logs"
 
-for cmd in kapitsa-start kapitsa-stop kapitsa-status; do
+for cmd in kapitsa-start kapitsa-stop kapitsa-status fleet-devbox-watch; do
   ln -sfn "$DIR/bin/$cmd" "$HOME/.local/bin/$cmd"
 done
 
+plist="$HOME/Library/LaunchAgents/local.fleet.devbox-watch.plist"
+sed -e "s#__HOME__#$HOME#g" -e "s#__FLEET_DIR__#$DIR#g" \
+  "$DIR/launchd/local.fleet.devbox-watch.plist" > "$plist.tmp"
+install -m 0644 "$plist.tmp" "$plist"
+rm -f "$plist.tmp"
+launchctl bootout "gui/$(id -u)/local.fleet.devbox-watch" 2>/dev/null || true
+launchctl bootstrap "gui/$(id -u)" "$plist"
+
 echo "==> Kapitsa on-demand commands linked in ~/.local/bin (kapitsa-start, kapitsa-stop, kapitsa-status)"
+echo "==> devbox watchdog loaded (launchd: local.fleet.devbox-watch)"
