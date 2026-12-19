@@ -9,6 +9,9 @@
 | Binary | `kapitsa` 0.2.43 from Homebrew: `/opt/homebrew/bin/kapitsa` |
 | Model | `qwen3.5-4b` (`nace-ai/Qwen3.5-4B-MLX`, about 4.3 GB); loaded into GPU memory on first request |
 | Listen | `0.0.0.0:8000`, API key required; health at `http://127.0.0.1:8000/health`, API at `/v1` |
+| Context | `--context 131072` max per conversation (the agents' contract assumes a 128K window), 4 slots |
+| Idle unload | `--idle-unload 10`: the model leaves GPU memory after 10 idle minutes; the next request reloads it (a few seconds) |
+| Disk cache | `--disk-cache 8G`: SSD prefix-cache cap (recent conversations kept for instant follow-ups) |
 | Launchd job | `ai.nace.kapitsa.qwen35-4b` |
 | Launchd plist | `~/Library/LaunchAgents/ai.nace.kapitsa.qwen35-4b.plist` (mode `600`; holds the `--api-key` argument) |
 | Boot/login | **Off**: `RunAtLoad` is `false` and there is no `KeepAlive` |
@@ -51,6 +54,16 @@ ssh -L 8000:127.0.0.1:8000 macmini
 
 Then open <http://127.0.0.1:8000> for the chat page, or point an API client at `http://127.0.0.1:8000/v1` with model `qwen3.5-4b` and the API key from the plist. On the mini, `kapitsa claude` (or `codex`, `opencode`, …) can use the running server.
 
+## Tuning (tested 2026-12-19 on the mini)
+
+Applied in the plist (see Setup below): `--context 131072`, `--disk-cache 8G` and `--idle-unload 10`. Before/after: context per conversation 262144 → 131072 (worst-case KV per slot ~9.7 GB → ~4.8 GB at 36 KB/token), SSD prefix cache 32 GiB → 8 GiB, and the model now leaves GPU memory after 10 idle minutes instead of staying resident until memory pressure. Speed was unchanged within noise (tool turns ~1.3 s, decode ~87–90 tokens/s, prefill ~1,990 tokens/s on a 28K-token prompt).
+
+Tested and rejected on a side port with an agent-shaped workload (tool turn, long-prompt prefill, decode):
+
+- `--profile fast`: no gain (decode 87 vs 90 tokens/s, prefill unchanged) and it can drift outputs; stay on the default precise profile, which matters for tool arguments and IDs.
+- `--prefill-chunk 4096` / `512`: slower prefill on a 28K-token prompt (1,820 / 1,694 tokens/s vs ~1,990 for the automatic 2048); keep the default.
+- Slots (4) and the default memory budget stay: 4 slots matches the agents' concurrency, and the budget is a cap rather than a reservation (no swap observed on the mini).
+
 ## Setup and changes
 
 1. Install Kapitsa (`brew install kapitsa`) and pull the model (`kapitsa pull 4b`).
@@ -67,6 +80,9 @@ Then open <http://127.0.0.1:8000> for the chat page, or point an API client at `
        <string>--host</string><string>0.0.0.0</string>
        <string>--port</string><string>8000</string>
        <string>--api-key</string><string>REPLACE_WITH_API_KEY</string>
+       <string>--context</string><string>131072</string>
+       <string>--disk-cache</string><string>8G</string>
+       <string>--idle-unload</string><string>10</string>
      </array>
      <key>EnvironmentVariables</key><dict>
        <key>PATH</key><string>/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>

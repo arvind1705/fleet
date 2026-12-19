@@ -36,7 +36,7 @@ kapitsa-stop     # stop and unload the launchd job
 kapitsa-status   # running, loaded but idle, or stopped
 ```
 
-`bin/fleet apply mini` links these commands from `hosts/mini/bin/` into `~/.local/bin`. The launch agent is `ai.nace.kapitsa.qwen35-4b`; its plist is mode `600` because it holds the API key.
+`bin/fleet apply mini` links these commands from `hosts/mini/bin/` into `~/.local/bin`. The launch agent is `ai.nace.kapitsa.qwen35-4b`; its plist is mode `600` because it holds the API key. The server runs with `--context 131072` (the agents' 128K window), `--disk-cache 8G` and `--idle-unload 10`.
 
 ## UPS
 
