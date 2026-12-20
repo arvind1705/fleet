@@ -137,7 +137,7 @@ def portal_inventory(inv):
     services = []
     for s in inv["services"]:
         if s.get("monitor", True):
-            svc = {k: s[k] for k in ("id", "name", "desc", "node", "name_host", "url", "link_path", "optional", "stack") if k in s}
+            svc = {k: s[k] for k in ("id", "name", "icon", "desc", "node", "name_host", "url", "link_path", "optional", "stack") if k in s}
             svc["upstream_port"] = int(s["upstream"].rsplit(":", 1)[1])  # labels tailnet serve routes
             services.append(svc)
     return json.dumps({"domain": inv["domain"], "nodes": nodes, "services": services}, indent=2) + "\n"

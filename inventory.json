@@ -63,6 +63,7 @@
     {
       "id": "jellyfin",
       "name": "Jellyfin",
+      "icon": "/icons/jellyfin.svg",
       "desc": "Media streaming",
       "node": "devbox",
       "name_host": "jellyfin",
@@ -76,6 +77,7 @@
     {
       "id": "qbittorrent",
       "name": "qBittorrent",
+      "icon": "/icons/qbittorrent.svg",
       "desc": "Torrent downloads into the media library",
       "node": "devbox",
       "name_host": "qbittorrent",
@@ -89,6 +91,7 @@
     {
       "id": "langfuse",
       "name": "Langfuse",
+      "icon": "/icons/langfuse.svg",
       "desc": "Shared LLM tracing over Tailscale",
       "node": "devbox",
       "url": "https://dev-linux.tail6f092f.ts.net:8443",
@@ -110,6 +113,7 @@
     {
       "id": "easycliproxy",
       "name": "EasyCLIProxyAPI",
+      "icon": "/icons/easycliproxy.png",
       "desc": "Local CLI proxy",
       "node": "mini",
       "name_host": "cliproxy",
@@ -121,6 +125,7 @@
     {
       "id": "t3",
       "name": "T3 Code",
+      "icon": "/icons/t3.png",
       "desc": "Coding agent server",
       "node": "mini",
       "name_host": "t3",
@@ -133,6 +138,7 @@
     {
       "id": "status",
       "name": "Status",
+      "icon": "/icons/status.png",
       "desc": "Health checks and history (Gatus)",
       "node": "devbox",
       "name_host": "status",

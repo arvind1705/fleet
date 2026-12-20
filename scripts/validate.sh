@@ -25,6 +25,10 @@ for s in inv["services"]:
         seen.add(name_host)
     assert ":" in s["upstream"], "%s: upstream needs host:port" % s["id"]
     assert s.get("url", "https://").startswith(("https://", "http://")), "%s: url needs a scheme" % s["id"]
+    icon = s.get("icon")
+    if icon:
+        import os
+        assert icon.startswith("/icons/") and os.path.isfile("portal" + icon), "%s: icon %s not under portal/icons/" % (s["id"], icon)
 for n, v in nodes.items():
     for st in v.get("stacks", []) + v.get("controls", []):
         import os

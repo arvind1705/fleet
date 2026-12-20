@@ -74,7 +74,9 @@ td.r { text-align: right; white-space: nowrap; padding-left: 8px; }
 
 /* Services */
 .svcs { overflow: hidden; }
-.svc { display: grid; grid-template-columns: 16px minmax(0, 1.4fr) minmax(0, 1.2fr) 88px 88px 70px; gap: 12px; align-items: center; padding: 11px 16px; border-top: 1px solid var(--border); color: var(--text); }
+.svc { display: grid; grid-template-columns: 16px 24px minmax(0, 1.4fr) minmax(0, 1.2fr) 88px 88px 70px; gap: 12px; align-items: center; padding: 11px 16px; border-top: 1px solid var(--border); color: var(--text); }
+.svc-icon { position: relative; width: 24px; height: 24px; border-radius: 6px; background: var(--sunken); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: 11px; font-weight: 600; color: var(--muted); flex: none; }
+.svc-icon img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
 .svc:first-child { border-top: 0; }
 a.svc:hover { background: var(--sunken); text-decoration: none; }
 .svc-name { font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -99,10 +101,12 @@ footer { margin-top: 32px; color: var(--faint); font-size: 12px; display: flex; 
 footer code { font-family: var(--mono); }
 
 @media (max-width: 720px) {
-  .svc { grid-template-columns: 16px minmax(0, 1fr) auto; row-gap: 2px; }
-  .svc .svc-host { grid-column: 2; grid-row: 2; font-size: 12.5px; }
+  .svc { grid-template-columns: 16px 24px minmax(0, 1fr) auto; row-gap: 2px; }
+  .svc .svc-icon { grid-column: 2; grid-row: 1 / span 2; }
+  .svc .svc-name { grid-column: 3; grid-row: 1; }
+  .svc .svc-host { grid-column: 3; grid-row: 2; font-size: 12.5px; }
   .svc .node-tag, .svc .lat { display: none; }
-  .svc .upt { grid-column: 3; grid-row: 1 / span 2; }
+  .svc .upt { grid-column: 4; grid-row: 1 / span 2; }
   .svc.head { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
@@ -299,7 +303,11 @@ function serviceRow(s) {
   const link = s.url || (host ? `http://${host}${s.link_path || ''}` : '');
   const check = state.checks[`${state.inv.nodes[s.node].title}/${s.name}`];
   const upt = check && check.uptime != null ? `${(check.uptime * 100).toFixed(check.uptime === 1 ? 0 : 1)}%` : '–';
+  const icon = s.icon
+    ? `<span class="svc-icon" aria-hidden="true"><span>${esc(s.name.charAt(0))}</span><img src="${esc(s.icon)}" alt="" loading="lazy" onload="this.previousElementSibling.remove()" onerror="this.remove()"></span>`
+    : `<span class="svc-icon" aria-hidden="true">${esc(s.name.charAt(0))}</span>`;
   const cells = `<span class="dot ${st.status}" title="${esc(st.label)}"></span>
+    ${icon}
     <span class="svc-name">${esc(s.name)}<span>${esc(s.desc)}</span></span>
     <span class="svc-host mono">${esc(host || 'loopback only')}</span>
     <span class="node-tag">${esc(state.inv.nodes[s.node].title)}</span>
@@ -341,7 +349,7 @@ function render() {
   const rank = (s) => { const st = serviceStatus(s); return s.monitor === false ? 3 : st.status === 'down' ? 0 : st.status ? 2 : 1; };
   const services = [...inv.services].sort((a, b) => rank(a) - rank(b));
   document.getElementById('services').innerHTML =
-    `<div class="svc head"><span></span><span>Service</span><span>Address</span><span class="node-tag">Machine</span><span class="num">Response</span><span class="num">24h</span></div>` +
+    `<div class="svc head"><span></span><span></span><span>Service</span><span>Address</span><span class="node-tag">Machine</span><span class="num">Response</span><span class="num">24h</span></div>` +
     services.map(serviceRow).join('');
   renderTailnet();
 
