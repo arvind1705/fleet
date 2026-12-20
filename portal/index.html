@@ -44,6 +44,18 @@ h2 span { font-weight: 400; color: var(--faint); margin-left: 6px; }
 .bar > i { display: block; height: 100%; background: var(--text); opacity: .55; border-radius: 2px; transition: width .4s ease; }
 .bar > i.hot { background: var(--warn); opacity: 1; }
 .bar > i.crit { background: var(--down); opacity: 1; }
+/* Segmented memory bar: in use | cache | (free shows the track). */
+.bar.seg { display: flex; gap: 2px; }
+.bar.seg > i { opacity: 1; }
+.bar.seg > i.seg-used { background: var(--text); opacity: .55; }
+.bar.seg > i.seg-used.hot { background: var(--warn); opacity: 1; }
+.bar.seg > i.seg-used.crit { background: var(--down); opacity: 1; }
+.bar.seg > i.seg-cache { background: var(--faint); opacity: .6; }
+.seg-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.seg-legend .sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.sw-used { background: var(--text); opacity: .55; }
+.sw-cache { background: var(--faint); opacity: .6; }
+.sw-free { background: var(--track); border: 1px solid var(--border); }
 .control { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; font-size: 13px; color: var(--muted); }
 .control .label { display: flex; align-items: center; gap: 8px; }
 button { font: inherit; font-size: 12.5px; padding: 4px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; }
@@ -189,6 +201,26 @@ function meter(label, pct, detail, warn = true) {
     <div class="bar"><i class="${warn ? level(p) : ''}" style="width:${p}%"></i></div></div>`;
 }
 
+// Memory as In use | Cache | Free segments, so reclaimable cache is not mistaken for pressure.
+// Colour follows pressure (macOS % free, Linux PSI stall), not the used percentage. Free is a remainder.
+function memoryMeter(m, pressure) {
+  const total = m.total || 0;
+  const pctOf = (n) => (total && n != null ? Math.max(0, Math.min(100, (n / total) * 100)) : 0);
+  const usedP = pctOf(m.used);
+  const cacheP = Math.min(pctOf(m.cached), Math.max(0, 100 - usedP));
+  const freeB = Math.max(0, total - (m.used || 0) - (m.cached || 0));
+  let segCls = '', detail = `${bytes(m.used)} of ${bytes(m.total)}`;
+  if (pressure && pressure.kind === 'mac_free') {
+    detail += ` · ${pressure.percent}% free`;
+    segCls = pressure.percent <= 15 ? 'crit' : pressure.percent <= 30 ? 'hot' : '';
+  } else if (pressure && pressure.kind === 'linux_psi') {
+    segCls = pressure.percent >= 10 ? 'crit' : pressure.percent >= 2 ? 'hot' : '';
+  }
+  return `<div class="meter"><div class="meter-top"><span>Memory</span><span><b>${usedP.toFixed(0)}%</b> · ${detail}</span></div>
+    <div class="bar seg" title="In use ${bytes(m.used)} · Cache ${bytes(m.cached)} · Free ${bytes(freeB)}"><i class="seg-used ${segCls}" style="width:${usedP}%"></i><i class="seg-cache" style="width:${cacheP}%"></i></div>
+    <div class="seg-legend"><span><span class="sw sw-used"></span>In use ${bytes(m.used)}</span><span><span class="sw sw-cache"></span>Cache ${bytes(m.cached)}</span><span><span class="sw sw-free"></span>Free ${bytes(freeB)}</span></div></div>`;
+}
+
 // UPS battery: unlike CPU and memory, a low reading is the bad one.
 function upsMeter(u) {
   const p = Math.max(0, Math.min(100, u.percent || 0));
@@ -239,8 +271,9 @@ function nodeCard(id) {
   }
   const c = d.cpu, m = d.memory, k = d.disk;
   const os = `${d.os === 'macos' ? 'macOS' : 'Linux'} ${esc(d.os_version)}`;
+  const pressure = detailsStale(d) ? null : m.pressure;
   let body = meter(`CPU · ${c.threads} threads`, c.percent, '');
-  body += meter(d.os === 'macos' ? 'Memory (estimate)' : 'Memory', m.percent, `${bytes(m.used)} of ${bytes(m.total)}`, false);
+  body += memoryMeter(m, pressure);
   body += meter('Disk', k.percent, `${bytes(k.used)} of ${bytes(k.total)}`);
   if (d.ups && d.ups.percent != null) body += upsMeter(d.ups);
 
@@ -253,7 +286,6 @@ function nodeCard(id) {
       <button ${busy ? 'disabled' : ''} onclick="stackAction('${id}','${stack}','${running ? 'stop' : 'start'}')">${busy ? 'Working…' : running ? 'Stop' : 'Start'}</button></div>`;
   }
 
-  const pressure = detailsStale(d) ? null : m.pressure;
   const pressureText = !pressure ? '–' : pressure.kind === 'mac_free' ? `${pressure.percent}% free` : `${pressure.percent.toFixed(2)}% stalled`;
   const cores = (c.per_cpu || []).map((v) => `<i title="${v}%"><i style="height:${Math.max(2, v)}%"></i></i>`).join('');
   const running = (d.containers || []).filter((x) => x.state === 'running');
