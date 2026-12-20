@@ -133,7 +133,7 @@ def portal_inventory(inv):
     """Inventory as served to the browser (no SSH aliases or paths)."""
     nodes = {}
     for name, n in inv["nodes"].items():
-        nodes[name] = {k: n[k] for k in ("title", "role", "os", "edge", "lan_ip", "tailscale_ip", "agent_port", "controls") if k in n}
+        nodes[name] = {k: n[k] for k in ("title", "role", "icon", "os", "edge", "lan_ip", "tailscale_ip", "agent_port", "controls") if k in n}
     services = []
     for s in inv["services"]:
         if s.get("monitor", True):

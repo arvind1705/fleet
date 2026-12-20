@@ -30,6 +30,10 @@ for s in inv["services"]:
         import os
         assert icon.startswith("/icons/") and os.path.isfile("portal" + icon), "%s: icon %s not under portal/icons/" % (s["id"], icon)
 for n, v in nodes.items():
+    icon = v.get("icon")
+    if icon:
+        import os
+        assert icon.startswith("/icons/") and os.path.isfile("portal" + icon), "%s: icon %s not under portal/icons/" % (n, icon)
     for st in v.get("stacks", []) + v.get("controls", []):
         import os
         assert os.path.isfile("stacks/%s/compose.yaml" % st), "%s: no stack %s" % (n, st)

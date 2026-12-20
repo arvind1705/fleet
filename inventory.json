@@ -15,6 +15,7 @@
     "devbox": {
       "title": "devbox",
       "role": "Edge, storage, media",
+      "icon": "/icons/linux.svg",
       "os": "linux",
       "edge": true,
       "lan_ip": "192.168.0.128",
@@ -43,6 +44,7 @@
     "mini": {
       "title": "Mac mini",
       "role": "Compute, agents",
+      "icon": "/icons/apple.svg",
       "os": "macos",
       "ups": true,
       "lan_ip": "192.168.0.163",

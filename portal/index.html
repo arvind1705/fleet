@@ -36,7 +36,7 @@ h2 span { font-weight: 400; color: var(--faint); margin-left: 6px; }
 .node-title { font-weight: 600; font-size: 15px; }
 .node-role { color: var(--muted); font-size: 13px; }
 .node-up { margin-left: auto; color: var(--faint); font-size: 12px; white-space: nowrap; }
-.node .sub { margin: 2px 0 14px 16px; overflow-wrap: anywhere; }
+.node .sub { margin: 2px 0 14px 48px; overflow-wrap: anywhere; }
 .meter { margin-top: 10px; }
 .meter-top { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--muted); margin-bottom: 4px; font-variant-numeric: tabular-nums; }
 .meter-top b { color: var(--text); font-weight: 550; }
@@ -77,6 +77,10 @@ td.r { text-align: right; white-space: nowrap; padding-left: 8px; }
 .svc { display: grid; grid-template-columns: 16px 24px minmax(0, 1.4fr) minmax(0, 1.2fr) 88px 88px 70px; gap: 12px; align-items: center; padding: 11px 16px; border-top: 1px solid var(--border); color: var(--text); }
 .svc-icon { position: relative; width: 24px; height: 24px; border-radius: 6px; background: var(--sunken); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: 11px; font-weight: 600; color: var(--muted); flex: none; }
 .svc-icon img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
+.svc-icon.sm { width: 20px; height: 20px; border-radius: 5px; }
+/* Monochrome OS marks (Apple, Linux) are black paths; invert them in dark mode. */
+@media (prefers-color-scheme: dark) { .svc-icon img.mono { filter: invert(1); } }
+.node-head .svc-icon { align-self: center; }
 .svc:first-child { border-top: 0; }
 a.svc:hover { background: var(--sunken); text-decoration: none; }
 .svc-name { font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -219,12 +223,19 @@ function tailscaleBlock(id, d) {
     ${routes ? `<table>${routes}</table>` : ''}</div>`;
 }
 
+// Icon tile with a letter fallback, shown until the image loads (or if it fails).
+function iconTile(icon, label, { small = false, mono = false } = {}) {
+  const cls = `svc-icon${small ? ' sm' : ''}`;
+  if (!icon) return `<span class="${cls}" aria-hidden="true">${esc((label || '?').charAt(0))}</span>`;
+  return `<span class="${cls}" aria-hidden="true"><span>${esc((label || '?').charAt(0))}</span><img${mono ? ' class="mono"' : ''} src="${esc(icon)}" alt="" loading="lazy" onload="this.previousElementSibling.remove()" onerror="this.remove()"></span>`;
+}
+
 function nodeCard(id) {
   const meta = state.inv.nodes[id];
   const d = state.nodes[id];
   const off = offline(id);
   if (!d) {
-    return `<article class="card node" data-node="${esc(id)}"><div class="node-head"><span class="dot"></span><span class="node-title">${esc(meta.title)}</span><span class="node-role">${esc(meta.role)}</span><span class="node-up">checking</span></div><div class="sub">Waiting for the agent…</div></article>`;
+    return `<article class="card node" data-node="${esc(id)}"><div class="node-head"><span class="dot"></span>${iconTile(meta.icon, meta.title, { mono: true })}<span class="node-title">${esc(meta.title)}</span><span class="node-role">${esc(meta.role)}</span><span class="node-up">checking</span></div><div class="sub">Waiting for the agent…</div></article>`;
   }
   const c = d.cpu, m = d.memory, k = d.disk;
   const os = `${d.os === 'macos' ? 'macOS' : 'Linux'} ${esc(d.os_version)}`;
@@ -280,7 +291,7 @@ function nodeCard(id) {
   </details>`;
 
   return `<article class="card node" data-node="${esc(id)}">
-    <div class="node-head"><span class="dot ${off ? 'down' : 'up'}"></span><span class="node-title">${esc(meta.title)}</span><span class="node-role">${esc(meta.role)}</span>
+    <div class="node-head"><span class="dot ${off ? 'down' : 'up'}"></span>${iconTile(meta.icon, meta.title, { mono: true })}<span class="node-title">${esc(meta.title)}</span><span class="node-role">${esc(meta.role)}</span>
       <span class="node-up">${off ? 'offline' : 'up ' + uptime(d.uptime_seconds)}</span></div>
     <div class="sub">${esc(d.hostname)} · ${os} · ${esc(meta.tailscale_ip)}</div>
     ${body}</article>`;
@@ -303,9 +314,7 @@ function serviceRow(s) {
   const link = s.url || (host ? `http://${host}${s.link_path || ''}` : '');
   const check = state.checks[`${state.inv.nodes[s.node].title}/${s.name}`];
   const upt = check && check.uptime != null ? `${(check.uptime * 100).toFixed(check.uptime === 1 ? 0 : 1)}%` : '–';
-  const icon = s.icon
-    ? `<span class="svc-icon" aria-hidden="true"><span>${esc(s.name.charAt(0))}</span><img src="${esc(s.icon)}" alt="" loading="lazy" onload="this.previousElementSibling.remove()" onerror="this.remove()"></span>`
-    : `<span class="svc-icon" aria-hidden="true">${esc(s.name.charAt(0))}</span>`;
+  const icon = iconTile(s.icon, s.name);
   const cells = `<span class="dot ${st.status}" title="${esc(st.label)}"></span>
     ${icon}
     <span class="svc-name">${esc(s.name)}<span>${esc(s.desc)}</span></span>
@@ -325,13 +334,17 @@ function renderTailnet() {
   const ts = state.nodes[src].tailscale;
   const rows = [Object.assign({}, ts, { online: ts.backend_state === 'Running', self: true }), ...(ts.peers || [])];
   const fleetByIp = Object.fromEntries(Object.entries(state.inv.nodes).map(([id, n]) => [n.tailscale_ip, n.title]));
+  // OS marks for machines that are not fleet nodes (the Air, the iPhone); fleet nodes use their inventory icon.
+  const osIcon = { macos: '/icons/apple.svg', ios: '/icons/apple.svg', linux: '/icons/linux.svg' };
   // A peer's relay is its home DERP region even when idle, so it only means "relayed" while traffic flows.
   const conn = (p) => p.self ? 'this view' : !p.online ? '' : p.direct ? 'direct' : p.active && p.relay ? `<span class="tag warn">relay ${esc(p.relay)}</span>` : 'idle';
   el.innerHTML = `<table><thead><tr><th>Machine</th><th>IP</th><th>OS</th><th>Connection</th><th>Last seen</th><th></th></tr></thead><tbody>${rows.map((p) => {
     const short = (p.dns_name || '').split('.')[0];
     const fleet = fleetByIp[p.ip];
     const tags = [fleet ? `<span class="tag">${esc(fleet)}</span>` : '', p.exit_node ? '<span class="tag warn">exit node in use</span>' : p.exit_node_option ? '<span class="tag">exit node</span>' : '', expiry(p.key_expiry)].join('');
-    return `<tr><td><span class="who"><span class="dot ${p.online ? 'up' : ''}"></span>${esc(short || p.name)}</span></td>
+    const fleetNode = fleet ? Object.values(state.inv.nodes).find((n) => n.title === fleet) : null;
+    const peerIcon = (fleetNode && fleetNode.icon) || osIcon[(p.os || '').toLowerCase()] || '';
+    return `<tr><td><span class="who"><span class="dot ${p.online ? 'up' : ''}"></span>${peerIcon ? iconTile(peerIcon, short || p.name, { small: true, mono: true }) : ''}${esc(short || p.name)}</span></td>
       <td class="mono">${esc(p.ip || '–')}</td><td>${esc(p.os || '–')}</td><td>${conn(p)}</td>
       <td>${p.online ? 'online' : ago(p.last_seen)}</td><td>${tags}</td></tr>`;
   }).join('')}</tbody></table>`;
