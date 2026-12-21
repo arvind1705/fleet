@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Watch the UPS on the Mac mini: when pmset stops listing it (e.g. after a
+# power outage wedges the UPS USB chip), power-cycle its USB port via
+# uhubctl -- the software equivalent of unplugging and replugging the cable.
+# The UPS is on the front USB-C port: hub 2-1 (Apple USB2.0 Hub, ppps), port 4.
+set -euo pipefail
+
+webhook_file="${FLEET_WATCH_WEBHOOK_FILE:-$HOME/.config/fleet/discord-webhook}"
+state_dir="${FLEET_WATCH_STATE_DIR:-$HOME/.local/state/fleet}"
+state_file="$state_dir/ups-watch"
+hub_loc="${FLEET_UPS_HUB_LOC:-2-1}"
+hub_port="${FLEET_UPS_PORT:-4}"
+uhubctl_bin="${FLEET_UHUBCTL:-/opt/homebrew/bin/uhubctl}"
+cycle_cooldown=600
+
+mkdir -p "$state_dir"
+status="up"
+fails=0
+last_cycle=0
+if [[ -f "$state_file" ]]; then
+  read -r status fails last_cycle < "$state_file" || true
+fi
+[[ "$status" == "down" ]] || status="up"
+[[ "$fails" =~ ^[0-9]+$ ]] || fails=0
+[[ "$last_cycle" =~ ^[0-9]+$ ]] || last_cycle=0
+
+webhook=""
+if [[ -r "$webhook_file" ]]; then
+  webhook="$(tr -d '\r\n' < "$webhook_file")"
+fi
+
+send() {
+  [[ -n "$webhook" ]] || return 0
+  local msg="$1" payload
+  payload="$(python3 -c 'import json,sys; print(json.dumps({"content": sys.argv[1]}))' "$msg")"
+  curl -fsS -m 10 -H 'Content-Type: application/json' --data "$payload" "$webhook" >/dev/null || true
+}
+
+if pmset -g ps 2>/dev/null | grep -q "UT2200EG"; then
+  if [[ "$status" == "down" ]]; then
+    send ":white_check_mark: UPS data is back on mac-mini."
+    echo "$(date -u +%FT%TZ) UPS recovered"
+  fi
+  status="up"
+  fails=0
+else
+  fails=$((fails + 1))
+  now="$(date +%s)"
+  if (( fails >= 2 && now - last_cycle >= cycle_cooldown )); then
+    if [[ -x "$uhubctl_bin" ]]; then
+      echo "$(date -u +%FT%TZ) UPS missing ($fails checks); cycling hub $hub_loc port $hub_port"
+      "$uhubctl_bin" -l "$hub_loc" -p "$hub_port" -a cycle -d 5 || echo "$(date -u +%FT%TZ) hub port cycle failed"
+    else
+      echo "$(date -u +%FT%TZ) UPS missing ($fails checks); uhubctl not found at $uhubctl_bin"
+    fi
+    last_cycle="$now"
+  fi
+  if [[ "$status" == "up" && "$fails" -ge 3 ]]; then
+    send ":rotating_light: UPS data missing on mac-mini (pmset no longer lists UT2200EG). Watchdog is power-cycling hub $hub_loc port $hub_port; if data stays missing, replug the UPS USB cable by hand."
+    status="down"
+    echo "$(date -u +%FT%TZ) UPS down after $fails failed checks"
+  fi
+fi
+
+printf '%s %s %s\n' "$status" "$fails" "$last_cycle" > "$state_file.tmp"
+mv "$state_file.tmp" "$state_file"
