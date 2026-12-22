@@ -46,8 +46,8 @@ if (( reachable )); then
   fails=0
 else
   fails=$((fails + 1))
-  if [[ "$status" == "up" && "$fails" -ge 3 ]]; then
-    send ":rotating_light: devbox is unreachable from mac-mini (3 failed checks). Check power/network; Gatus for the mini runs on devbox and cannot alert while devbox is down."
+  if [[ "$status" == "up" && "$fails" -ge 5 ]]; then
+    send ":rotating_light: devbox is unreachable from mac-mini ($fails failed checks). Check power/network; Gatus for the mini runs on devbox and cannot alert while devbox is down."
     status="down"
     echo "$(date -u +%FT%TZ) devbox down after $fails failed checks"
   fi

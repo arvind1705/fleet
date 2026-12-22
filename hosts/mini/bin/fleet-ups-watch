@@ -55,8 +55,8 @@ else
     fi
     last_cycle="$now"
   fi
-  if [[ "$status" == "up" && "$fails" -ge 3 ]]; then
-    send ":rotating_light: UPS data missing on mac-mini (pmset no longer lists UT2200EG). Watchdog is power-cycling hub $hub_loc port $hub_port; if data stays missing, replug the UPS USB cable by hand."
+  if [[ "$status" == "up" && "$fails" -ge 5 ]]; then
+    send ":rotating_light: UPS data still missing on mac-mini after USB power-cycle ($fails failed checks). Replug the UPS USB cable by hand."
     status="down"
     echo "$(date -u +%FT%TZ) UPS down after $fails failed checks"
   fi

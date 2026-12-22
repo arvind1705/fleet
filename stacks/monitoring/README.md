@@ -13,15 +13,17 @@ The Gatus config is generated from `inventory.json` by `edge/render.py` and inst
 
 | Check | Source | Alert after |
 |---|---|---|
-| Each service, at the URL people use (`url`, else `http://<name_host>.home.arpa`) plus its extra `checks` URLs | inventory `services` | 3 failed checks (3 minutes) |
-| Services with no such URL (e.g. EasyCLIProxyAPI) | the node's fleet agent reports the service as `up` | 3 minutes |
-| `Resources` (per machine): agent reachable, disk, memory, swap, Tailscale running | `/api/nodes/<node>/system` via the edge's loopback (`127.0.0.1`) | 2 failed checks (4 minutes) |
+| Each service, at the URL people use (`url`, else `http://<name_host>.home.arpa`) | inventory `services` (unless `"alert": false` or `"optional": true`) | 5 failed checks (5 minutes) |
+| Extra service `checks` URLs | inventory `services[].checks` | status page only (no duplicate alert) |
+| Services with no such URL | the node's fleet agent reports the service as `up` | 5 failed checks (5 minutes) |
+| `Agent` (per machine): agent reachable and Tailscale running | `/api/nodes/<node>/system` via the edge's loopback (`127.0.0.1`) | 5 failed checks (5 minutes) |
+| `Resources` (per machine): disk, memory, plus swap (Linux) or memory pressure (macOS) | same, checked every 5 minutes | 3 failed checks (15 minutes) |
 | `CPU load` (per machine): 5-minute load average above 85% of `cpu_threads`, checked every 5 minutes | same | 6 failed checks (30 minutes) |
-| `UPS` (nodes with `"ups": true`): agent reports the UPS present, on AC power and above `ups_percent` | same | 3 failed checks (3 minutes) |
+| `UPS` (nodes with `"ups": true`): UPS switches to battery or charge drops to/below `ups_percent` | same | 3 failed checks (3 minutes) |
 
-Limits are in `inventory.json` under `monitoring.defaults` (including `ups_percent`), with per-node overrides in `monitoring.nodes`; each node's `cpu_threads` sets its load limit (devbox 3.4, mini 10.2). The load average smooths short spikes, so a brief burst neither alerts nor shows as a failed check. The UPS check alerts on any switch to battery or when charge falls to `ups_percent`, and also if the UPS disappears. Services marked `optional` are shown but do not alert; `"monitor": false` leaves a service out. Recoveries are announced too.
+Limits are in `inventory.json` under `monitoring.defaults` (including `ups_percent` and `memory_free_percent`), with per-node overrides in `monitoring.nodes`; each node's `cpu_threads` sets its load limit (devbox 3.4, mini 10.2). `Resources` omits `swap_percent` on macOS (where swap grows dynamically in 1 GB chunks) and uses macOS `memory_pressure` instead. `Resources`, `CPU load` and `UPS` omit reachability checks so a reboot or node outage only fires `Agent` instead of cascading alerts. The `UPS` check only alerts on battery/low-charge events; USB-wedge disconnects are recovered and alerted by `fleet-ups-watch` on the mini. Services marked `"alert": false` or `"optional": true` stay on the status page without pinging Discord; `"monitor": false` leaves a service out. Recoveries are announced too.
 
-Limits: the load check would not have caught the December 2026 ClickHouse merge loop (one busy thread, load about 1.9 on devbox). Nothing alerts if devbox itself is down or offline, because Gatus runs there. Notice that by the status page or the portal not loading.
+Limits: the load check would not have caught the December 2026 ClickHouse merge loop (one busy thread, load about 1.9 on devbox). If devbox itself goes down or offline, `fleet-devbox-watch` on the mini alerts Discord after 5 failed checks (5 minutes).
 
 ## Look and the portal
 

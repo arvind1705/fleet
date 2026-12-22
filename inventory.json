@@ -74,7 +74,8 @@
       "containers": [
         "jellyfin"
       ],
-      "stack": "media-server"
+      "stack": "media-server",
+      "alert": false
     },
     {
       "id": "qbittorrent",
@@ -88,7 +89,8 @@
       "containers": [
         "qbittorrent"
       ],
-      "stack": "media-server"
+      "stack": "media-server",
+      "alert": false
     },
     {
       "id": "langfuse",
@@ -122,7 +124,8 @@
       "upstream": "127.0.0.1:8317",
       "tailnet_port_open": true,
       "health": "/",
-      "link_path": "/management.html"
+      "link_path": "/management.html",
+      "alert": false
     },
     {
       "id": "t3",
@@ -149,19 +152,25 @@
       "containers": [
         "gatus"
       ],
-      "stack": "monitoring"
+      "stack": "monitoring",
+      "alert": false
     }
   ],
   "monitoring": {
     "node": "devbox",
     "defaults": {
-      "disk_percent": 85,
+      "disk_percent": 90,
       "memory_percent": 90,
+      "memory_free_percent": 10,
       "swap_percent": 80,
       "ups_percent": 30,
       "load_per_thread": 0.85,
       "load_minutes": 30
     },
-    "nodes": {}
+    "nodes": {
+      "mini": {
+        "memory_percent": 95
+      }
+    }
   }
 }

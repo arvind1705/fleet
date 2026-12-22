@@ -124,7 +124,11 @@ class Collector:
         self.cores, self.threads = self._cores()
         self.cache = None
         self.cache_time = 0.0
-        self.slow = {"services": {}, "containers": None, "stats": {}, "tailscale": None, "processes": None, "sampled_at": None}
+        mon = inv.get("monitoring") or {}
+        lim = dict(mon.get("defaults") or {}, **(mon.get("nodes") or {}).get(node, {}))
+        self.ups_low_percent = lim.get("ups_percent", 30)
+        self.slow = {"services": {}, "containers": None, "stats": {}, "tailscale": None,
+                     "processes": None, "memory_pressure": self._memory_pressure(), "sampled_at": None}
         self.transitions = {}
         threading.Thread(target=self._slow_loop, daemon=True).start()
 
@@ -328,6 +332,7 @@ class Collector:
             "percent": percent,
             "source": info.get("Power Source State"),
             "on_battery": (info.get("Power Source State") or "") != "AC Power",
+            "low_battery": percent is not None and percent <= self.ups_low_percent,
             "charging": bool(info.get("Is Charging")),
             "runtime_minutes": minutes if isinstance(minutes, int) and minutes > 0 else None,
             "transport": info.get("Transport Type"),
@@ -356,7 +361,10 @@ class Collector:
         if IS_MAC:
             code, out = run(["memory_pressure"], timeout=5)
             match = re.search(r"System-wide memory free percentage:\s*(\d+)%", out)
-            return {"kind": "mac_free", "percent": int(match.group(1))} if code == 0 and match else None
+            if code == 0 and match:
+                free = int(match.group(1))
+                return {"kind": "mac_free", "percent": free, "used_percent": max(0, 100 - free)}
+            return None
         try:
             with open("/proc/pressure/memory") as f:
                 match = re.search(r"^some avg10=([\d.]+)", f.read(), re.M)
@@ -485,7 +493,9 @@ class Collector:
                 if tick % 3 == 0:
                     update["stats"] = self._stats()
                     update["processes"] = self._processes()
-                    update["memory_pressure"] = self._memory_pressure()
+                    mp = self._memory_pressure()
+                    if mp is not None:
+                        update["memory_pressure"] = mp
                     update["details_sampled_at"] = int(time.time())
                     update["tailscale"] = self._tailscale()
                 with self.lock:

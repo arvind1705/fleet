@@ -214,7 +214,7 @@ def gatus_config(inv):
         if not s.get("monitor", True):
             continue
         group = inv["nodes"][s["node"]]["title"]
-        alert = not s.get("optional")
+        alert = s.get("alert", not s.get("optional"))
         if s.get("url"):
             url = s["url"].rstrip("/") + s.get("health", "/")
         elif s.get("name_host"):
@@ -222,27 +222,53 @@ def gatus_config(inv):
         else:
             url = None
         if url:
-            endpoints.append(endpoint(s["name"], group, url, ["[STATUS] < 400"], alert=alert))
+            endpoints.append(endpoint(s["name"], group, url, ["[STATUS] < 400"],
+                                      failures=5, alert=alert,
+                                      desc="%s failed health checks for 5 minutes" % s["name"]))
         else:
             endpoints.append(endpoint(
                 s["name"], group, agent_url(s["node"]),
-                ["[STATUS] == 200", "[BODY].services.%s.status == up" % s["id"]], alert=alert,
-                desc="checked by the %s agent at %s" % (s["node"], s["upstream"])))
+                ["[STATUS] == 200", "[BODY].services.%s.status == up" % s["id"]],
+                failures=5, alert=alert,
+                desc="%s failed health checks for 5 minutes (checked by %s agent at %s)" % (
+                    s["name"], s["node"], s["upstream"])))
+        # Extra URL checks stay visible on the status page without duplicating the primary service alert.
         for extra in s.get("checks", []):
             where = urlparse(extra)
             label = where.hostname.split(".")[0] + (":%d" % where.port if where.port else "")
-            endpoints.append(endpoint("%s (%s)" % (s["name"], label), group, extra, ["[STATUS] < 400"], alert=alert))
+            endpoints.append(endpoint("%s (%s)" % (s["name"], label), group, extra, ["[STATUS] < 400"], alert=False))
 
     for name, node in inv["nodes"].items():
         lim = dict(mon["defaults"], **mon.get("nodes", {}).get(name, {}))
         url = agent_url(name)
-        endpoints.append(endpoint("Resources", node["title"], url, [
+        endpoints.append(endpoint("Agent", node["title"], url, [
             "[STATUS] == 200",
-            "[BODY].disk.percent < %s" % lim["disk_percent"],
-            "[BODY].memory.percent < %s" % lim["memory_percent"],
-            "[BODY].memory.swap_percent < %s" % lim["swap_percent"],
             "[BODY].tailscale.backend_state == Running",
-        ], interval="2m", failures=2))
+        ], interval="1m", failures=5,
+            desc="%s agent is unreachable or Tailscale is not running for 5 minutes" % node["title"]))
+        # Sustained disk/memory checks omit [STATUS] == 200 so a node reboot or outage
+        # only fires the Agent alert instead of cascading into resource alerts.
+        # macOS grows swap dynamically in 1 GB chunks, so swap_percent is Linux-only;
+        # macOS uses memory_pressure (used_percent = 100 - free_percent) instead.
+        if node.get("os") == "macos":
+            max_pressure = 100 - lim["memory_free_percent"]
+            res_conds = [
+                "[BODY].disk.percent < %s" % lim["disk_percent"],
+                "[BODY].memory.percent < %s" % lim["memory_percent"],
+                "[BODY].memory.pressure.used_percent < %s" % max_pressure,
+            ]
+            res_desc = "Disk above %s%%, memory above %s%%, or memory free at or below %s%% for 15 minutes" % (
+                lim["disk_percent"], lim["memory_percent"], lim["memory_free_percent"])
+        else:
+            res_conds = [
+                "[BODY].disk.percent < %s" % lim["disk_percent"],
+                "[BODY].memory.percent < %s" % lim["memory_percent"],
+                "[BODY].memory.swap_percent < %s" % lim["swap_percent"],
+            ]
+            res_desc = "Disk above %s%%, memory above %s%%, or swap above %s%% for 15 minutes" % (
+                lim["disk_percent"], lim["memory_percent"], lim["swap_percent"])
+        endpoints.append(endpoint("Resources", node["title"], url, res_conds,
+                                  interval="5m", failures=3, desc=res_desc))
         # The 5-minute load average, sampled every 5 minutes: short spikes neither
         # alert nor show as failed checks; sustained load past ~85% of the
         # machine's threads alerts after load_minutes.
@@ -252,14 +278,13 @@ def gatus_config(inv):
         ], interval="5m", failures=max(1, lim["load_minutes"] // 5),
             desc="5-minute load above %s for %s minutes" % (load, lim["load_minutes"])))
         if node.get("ups"):
+            # Use != true so a wedged USB UPS (handled by fleet-ups-watch) or an unreachable
+            # agent (handled by Agent) does not fire a duplicate or misleading UPS alert.
             endpoints.append(endpoint("UPS", node["title"], url, [
-                "[STATUS] == 200",
-                "[BODY].ups.present == true",
-                "[BODY].ups.on_battery == false",
-                "[BODY].ups.percent > %s" % lim["ups_percent"],
+                "[BODY].ups.on_battery != true",
+                "[BODY].ups.low_battery != true",
             ], interval="1m", failures=3,
-                desc="UPS is on battery or its charge is at or below %s%% (expected on AC power above %s%%)" % (
-                    lim["ups_percent"], lim["ups_percent"])))
+                desc="UPS is on battery or its charge is at or below %s%%" % lim["ups_percent"]))
 
     host, port = status["upstream"].rsplit(":", 1)
     cfg = {
