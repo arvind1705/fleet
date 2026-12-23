@@ -12,7 +12,7 @@ For Compose changes, follow [deployment](../../docs/operations.md#deploy) and ru
 
 ## First installation
 
-1. Complete the [devbox baseline](../../hosts/devbox/README.md#setup-from-scratch) through stack bootstrap. [setup-stacks.sh](../setup-stacks.sh) creates directories and the private media environment if missing. The [example](.env.example) documents the keys. Restore existing app data and matching credentials before starting a recovered installation.
+1. Complete the [devbox baseline](../../hosts/devbox/README.md#setup-from-scratch) through stack bootstrap. [setup-stacks.sh](../setup-stacks.sh) creates directories and the private media environment if missing. The [example](.env.example) documents the keys. Reuse existing app data and matching credentials when present.
 2. Check the host's LAN reservation, Docker access, Compose plugin, Python 3, curl and render/video groups. Confirm the host has `/dev/dri`. Start the unit on devbox with `sudo systemctl start stack@media-server`.
 3. For a fresh installation only, run `cd ~/dev/fleet/stacks/media-server && ./set-credentials.sh` on devbox. This initializes the shared login and Jellyfin wizard, restarts containers as needed and verifies both logins. Skip this step when restoring a working login.
 4. Configure the apps below. Run `bin/fleet apply devbox` from the Air to install and enable the [helper unit](../../hosts/devbox/fleet-playback.service). Verify both the media unit and helper are active.

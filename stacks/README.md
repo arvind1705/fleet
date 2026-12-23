@@ -12,7 +12,7 @@
 
 Run [setup-stacks.sh](setup-stacks.sh) on devbox after the initial sync. It creates media directories and missing media credentials, initializes Langfuse settings when assigned, installs the [systemd template](systemd/stack@.service) and enables assigned units for boot. Enabling a unit does not immediately start it. Configure the optional monitoring webhook separately. The generated Gatus configuration must exist before starting monitoring.
 
-Restore existing environments and private state first. Never regenerate credentials to repair a running database. The template assumes the devbox account and directory layout. Review both before onboarding another Linux host.
+Preserve existing environments and private state. Never regenerate credentials to repair a running database. The template assumes the devbox account and directory layout. Review both before onboarding another Linux host.
 
 ## Operations
 

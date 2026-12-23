@@ -61,7 +61,7 @@ Run these in order on a fresh Mac. Steps marked *manual* need the GUI or a passw
    - **T3 Code (Nightly)**, signed in; it starts at login through `local.t3code.autostart`.
    - **Rex**, start at login on. It is reached over SSH ([connection guide](../../docs/rex.md)). `setup-macos.sh` links `~/.config/rex/init.lua` to `hosts/mini/rex/init.lua` (key bindings).
    - **OrbStack**, start at login on.
-   - **EasyCLIProxyAPI**, start at login on. Its config and credentials live in `~/Library/Application Support/com.cpa.gui` and are private: restore them from a backup or sign in again in the app. Fleet only health-checks `GET /` and never uses its management key; remote management must stay allowed in the app for the `cliproxy` link to work.
+   - **EasyCLIProxyAPI**, start at login on. Its config and credentials live in `~/Library/Application Support/com.cpa.gui` and stay private. Sign in through the app on a fresh install. Fleet only health-checks `GET /` and never uses its management key; remote management must stay allowed in the app for the `cliproxy` link to work.
 9. **Fleet:** from the workstation, `bin/fleet apply mini` (agent and the tailnet serve routes for 9108 and T3 HTTPS), then `bin/fleet apply devbox`, `bin/fleet status` and `bin/fleet check`.
 10. **Reboot test:** `sudo shutdown -r now`, then check tailnet access and run `bin/fleet check` on the Air. Verify `launchctl list | grep local.fleet` on the mini after login.
 
@@ -77,7 +77,7 @@ The mini runs the open-source `tailscaled` as a system daemon, not the Tailscale
 - `/usr/local/bin/tailscale` is a symlink to the Homebrew CLI; the agent and `scripts/expose-tailnet.sh` call that path.
 - DNS: `tailscaled` writes `/etc/resolver/*` files ("Added by tailscaled") for the tailnet, split-DNS domains such as `home.arpa`, and MagicDNS reverse zones. Don't hand-edit them.
 - Upgrade: `brew upgrade tailscale && sudo launchctl kickstart -k system/com.tailscale.tailscaled`.
-- Migrating from the app (as done on 2026-12-12): back up `tailscale serve status --json`; remove any `tailscale up` helper agent; `tailscale down`; quit the app and turn off its start at login; delete `/Applications/Tailscale.app`; run `setup-tailscale.sh`; in the console delete the old machine, rename the new one and restore its IP; `sudo launchctl kickstart -k system/com.tailscale.tailscaled` (outbound tailnet traffic stalls after a live IP change); `bin/fleet apply mini`. The app's system extension stays listed in `systemextensionsctl list` but is inert.
+- Migrating from the app (as done on 2026-12-12): review `tailscale serve status`; remove any `tailscale up` helper agent; `tailscale down`; quit the app and turn off its start at login; delete `/Applications/Tailscale.app`; run `setup-tailscale.sh`; in the console delete the old machine, rename the new one and restore its IP; `sudo launchctl kickstart -k system/com.tailscale.tailscaled` (outbound tailnet traffic stalls after a live IP change); `bin/fleet apply mini`. The app's system extension stays listed in `systemextensionsctl list` but is inert.
 
 ## CodeCommit (work repos)
 

@@ -50,6 +50,6 @@ For a loopback service on a non-edge node, inspect `python3 scripts/inv.py serve
 ## Rebuild
 
 1. Restore the [workstation](../hosts/air/README.md), its SSH access and the Fleet checkout. Confirm [router reservations and Tailscale DNS](network.md).
-2. Provision [devbox](../hosts/devbox/README.md#setup-from-scratch) first. Restore private settings and data before initializing empty services. Follow the [stack guides](../stacks/README.md) for first install.
+2. Provision [devbox](../hosts/devbox/README.md#setup-from-scratch) first. Keep existing settings and data intact. Initialize only missing services. Follow the [stack guides](../stacks/README.md) for first install.
 3. Provision the [mini](../hosts/mini/README.md#setting-up-a-mac-like-this-one). Check the GUI login, pre-login Tailscale daemon, launch agents, UPS protections and application listeners.
 4. Run the checks above. Arrange a supervised restart test with an alternate recovery path before relying on unattended recovery. A new machine also needs the [onboarding checklist](onboarding.md).

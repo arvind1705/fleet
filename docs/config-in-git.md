@@ -13,10 +13,10 @@ Use the [operations guide](operations.md) for Fleet. On devbox, the deployment a
 ## Recovery boundaries
 
 - **Git** contains templates, scripts, inventory, application definitions and public runbooks. Keep example environments sanitized.
-- **Host-local state** includes real environment files, credentials, SSH keys, Discord hooks, the private Kapitsa plist, app sign-ins, media and application data. Keep them out of Git and transcripts. No automated data backup is defined by Fleet.
+- **Host-local state** includes real environment files, credentials, SSH keys, Discord hooks, the private Kapitsa plist, app sign-ins, media and application data. Keep them out of Git and transcripts. Backups are intentionally outside Fleet’s scope.
 - **External state** includes DHCP reservations, Tailscale admin settings and account access. Record the procedure in [network notes](network.md). Store actual secrets outside the repository.
 
-Before a rebuild, verify a recoverable copy of every required volume, database and matching credential set. A fresh service initialization can create a different identity even when it uses the same URL.
+Preserve existing volumes and matching credentials during maintenance. On a fresh host, initialize empty services and sign in again. A fresh service initialization can create a different identity even when it uses the same URL.
 
 ## Dotfiles updates
 

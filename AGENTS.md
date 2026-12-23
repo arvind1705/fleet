@@ -17,6 +17,10 @@ Start with the [service directory](README.md), [operations guide](docs/operation
 3. Use the [deployment matrix](docs/operations.md#deploy). A sync only transfers files. Apply restarts agents and reapplies host roles. Compose changes need a separate stack update. Documentation changes alone need no service restart.
 4. After deployment verify revisions, `bin/fleet status`, `bin/fleet check` and the affected behavior. For portal work check the live layout, polling, freshness, focus and mobile behavior. Record any unverified items.
 
+## Backup policy
+
+Backups are intentionally out of scope. Do not propose or configure backup jobs unless explicitly requested. Preserve existing host data during maintenance.
+
 ## Headless machines
 
 - [Devbox](hosts/devbox/README.md) has two cores, 8 GB and one HDD. Keep development on the mini. Prefer cached counters and bounded sampling. Check ongoing playback and downloads before restarting media. Use `sudo tailscale` on devbox. Its operator has passwordless sudo.
