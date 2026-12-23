@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=4">
 <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=4">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=5">
-<link rel="stylesheet" href="/fleet.css?v=2">
+<link rel="stylesheet" href="/fleet.css?v=3">
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { font-family: var(--font); background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
@@ -20,40 +20,44 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
 .wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
 body > .wrap { padding-bottom: 48px; }
 
-.summary { display: flex; align-items: center; gap: 8px; margin: 24px 0 4px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; flex-wrap: wrap; }
-.summary b { color: var(--text); font-weight: 550; }
-h2 { font-size: 13px; font-weight: 600; color: var(--muted); margin: 28px 0 10px; }
-h2 span { font-weight: 400; color: var(--faint); margin-left: 6px; }
+.summary { display: flex; align-items: center; gap: 8px 24px; margin-top: 22px; padding: 16px 20px; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; flex-wrap: wrap; }
+.summary strong { display: flex; align-items: center; gap: 10px; font-size: 17px; color: var(--text); font-weight: 600; }
+.summary b { color: var(--text); font-weight: 600; }
+.summary .sub { margin-left: auto; }
+.summary .dot { width: 10px; height: 10px; }
+h2 { font-size: 17px; font-weight: 600; margin: 28px 0 10px; }
+h2 span { font-size: 13px; font-weight: 400; color: var(--faint); margin-left: 6px; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
 .mono { font-family: var(--mono); font-size: 12px; }
 .sub { color: var(--faint); font-size: 12px; }
 
 /* Machines */
-.nodes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px; }
-.node { padding: 16px; min-width: 0; }
+.nodes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 370px), 1fr)); gap: 16px; }
+.node { display: flex; flex-direction: column; padding: 18px; min-width: 0; }
+.nodes:has(details[open]) { align-items: start; }
 .node-head { display: flex; align-items: baseline; gap: 8px; }
 .node-head .dot { align-self: center; }
-.node-title { font-weight: 600; font-size: 15px; }
+.node-title { font-weight: 600; font-size: 17px; }
 .node-role { color: var(--muted); font-size: 13px; }
 .node-up { margin-left: auto; color: var(--faint); font-size: 12px; white-space: nowrap; }
-.node .sub { margin: 2px 0 14px 48px; overflow-wrap: anywhere; }
-.meter { margin-top: 10px; }
-.meter-top { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--muted); margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+.node .sub { margin: 3px 0 4px 48px; overflow-wrap: anywhere; }
+.meter { margin-top: 13px; }
+.meter-top > span:last-child { text-align: right; }
+.trend { width: 56px; height: 16px; color: var(--accent); vertical-align: middle; margin-left: 8px; }
+.meter-top { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); margin-bottom: 5px; font-variant-numeric: tabular-nums; }
 .meter-top b { color: var(--text); font-weight: 550; }
-.bar { height: 4px; background: var(--track); border-radius: 2px; overflow: hidden; }
-.bar > i { display: block; height: 100%; background: var(--text); opacity: .55; border-radius: 2px; transition: width .4s ease; }
+.bar { height: 6px; background: var(--track); border-radius: 2px; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--accent); border-radius: 2px; transition: width .4s ease; }
 .bar > i.hot { background: var(--warn); opacity: 1; }
 .bar > i.crit { background: var(--down); opacity: 1; }
 /* Segmented memory bar: in use | cache | (free shows the track). */
 .bar.seg { display: flex; gap: 2px; }
-.bar.seg > i { opacity: 1; }
-.bar.seg > i.seg-used { background: var(--text); opacity: .55; }
-.bar.seg > i.seg-used.hot { background: var(--warn); opacity: 1; }
-.bar.seg > i.seg-used.crit { background: var(--down); opacity: 1; }
+.sw-used.hot { background: var(--warn); }
+.sw-used.crit { background: var(--down); }
 .bar.seg > i.seg-cache { background: var(--faint); opacity: .6; }
-.seg-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.seg-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
 .seg-legend .sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
-.sw-used { background: var(--text); opacity: .55; }
+.sw-used { background: var(--accent); }
 .sw-cache { background: var(--faint); opacity: .6; }
 .sw-free { background: var(--track); border: 1px solid var(--border); }
 .control { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; font-size: 13px; color: var(--muted); }
@@ -62,7 +66,8 @@ button { font: inherit; font-size: 12.5px; padding: 4px 12px; border-radius: 6px
 button:hover:not(:disabled) { background: var(--sunken); }
 button:disabled { opacity: .5; cursor: default; }
 
-details { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 10px; }
+.node > details { margin-top: auto; }
+.node > details::before { content: ""; display: block; margin: 15px 0 10px; border-top: 1px solid var(--border); }
 summary { cursor: pointer; color: var(--muted); font-size: 12.5px; list-style: none; }
 summary::-webkit-details-marker { display: none; }
 summary::before { content: "›"; display: inline-block; width: 12px; transition: transform .15s; }
@@ -74,7 +79,7 @@ summary:hover { color: var(--text); }
 .kv b { display: block; font-weight: 500; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cores { display: flex; gap: 2px; height: 18px; align-items: flex-end; margin-top: 10px; }
 .cores > i { flex: 1; background: var(--track); border-radius: 1px; min-height: 2px; position: relative; overflow: hidden; }
-.cores > i > i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--text); opacity: .45; }
+.cores > i > i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--accent); }
 .block { margin-top: 14px; }
 .block-title { color: var(--muted); font-size: 12px; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
 table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
@@ -94,10 +99,14 @@ td.r { text-align: right; white-space: nowrap; padding-left: 8px; }
 @media (prefers-color-scheme: dark) { .svc-icon img.mono { filter: invert(1); } }
 .node-head .svc-icon { align-self: center; }
 .svc:first-child { border-top: 0; }
-a.svc:hover { background: var(--sunken); text-decoration: none; }
+a.svc:focus-visible { outline-offset: -3px; }
+a.svc:is(:hover, :focus-visible) { background: var(--sunken); text-decoration: none; color: var(--accent); }
+.svc-name i { color: var(--faint); font-size: 12px; font-style: normal; }
+.svc:not(.head) .node-tag { justify-self: end; padding: 2px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--sunken); }
+.svc.head { background: var(--sunken); }
 .svc-name { font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .svc-name span { display: block; color: var(--muted); font-weight: 400; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; }
-.svc-host { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.svc-host { color: var(--muted); overflow-wrap: anywhere; }
 .svc .num { color: var(--muted); font-size: 12.5px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .svc .node-tag { color: var(--muted); font-size: 12.5px; text-align: right; white-space: nowrap; }
 .svc.head { padding-top: 8px; padding-bottom: 8px; color: var(--faint); font-size: 11.5px; }
@@ -116,7 +125,23 @@ a.svc:hover { background: var(--sunken); text-decoration: none; }
 footer { margin-top: 32px; color: var(--faint); font-size: 12px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
 footer code { font-family: var(--mono); }
 
-@media (max-width: 720px) {
+@media (max-width: 800px) {
+  .summary { gap: 6px 14px; padding: 12px 14px; }
+  .summary strong { flex-basis: 100%; }
+  .summary .sub { margin-left: 0; }
+  .tailnet { padding: 0 12px; }
+  .tailnet table { min-width: 0; }
+  .tailnet thead { display: none; }
+  .tailnet tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 12px 0; }
+  .tailnet tr + tr { border-top: 1px solid var(--border); }
+  .tailnet td, .tailnet td:first-child { padding: 0; border: 0; white-space: normal; overflow-wrap: anywhere; }
+  .tailnet td:nth-child(5) { grid-area: 1 / 2; text-align: right; }
+  .tailnet td:nth-child(3) { text-align: right; }
+  .tailnet td:last-child { justify-self: end; }
+  .tailnet td:empty { display: none; }
+  .tailnet td:last-child { grid-column: 2; }
+  .svc-name span { white-space: normal; }
+  .svc.head + .svc { border-top: 0; }
   .svc { grid-template-columns: 16px 24px minmax(0, 1fr) auto; row-gap: 2px; }
   .svc .svc-icon { grid-column: 2; grid-row: 1 / span 2; }
   .svc .svc-name { grid-column: 3; grid-row: 1; }
@@ -124,6 +149,24 @@ footer code { font-family: var(--mono); }
   .svc .node-tag, .svc .lat { display: none; }
   .svc .upt { grid-column: 4; grid-row: 1 / span 2; }
   .svc.head { display: none; }
+}
+@media (max-width: 480px) {
+  .wrap { padding-inline: 12px; }
+  .summary { font-size: 13px; margin-top: 14px; }
+  .summary .sub { flex-basis: 100%; }
+  h2 { margin-top: 20px; }
+  .nodes { gap: 12px; }
+  .node { padding: 12px; }
+  .node-head { flex-wrap: wrap; gap: 4px 7px; }
+  .node-role { display: none; }
+  .node .sub { margin: 4px 0 0; }
+  .meter { margin-top: 10px; }
+  .meter-top { font-size: 12px; }
+  .trend { display: none; }
+  .seg-legend { gap: 3px 8px; font-size: 11px; }
+  .svc { padding: 10px; column-gap: 8px; grid-template-columns: 10px 24px minmax(0, 1fr) auto; }
+  .svc .upt::after { content: "24h"; display: block; color: var(--faint); font-size: 11px; }
+  summary { padding: 4px 0; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -140,7 +183,7 @@ footer code { font-family: var(--mono); }
 </header>
 <div class="wrap">
 
-  <div class="summary" id="summary">Loading…</div>
+  <div class="summary card" id="summary">Loading…</div>
 
   <h2>Machines</h2>
   <section class="nodes" id="nodes"></section>
@@ -195,6 +238,20 @@ const expiry = (iso) => {
 };
 const portOf = (target) => { const m = /:(\d+)\/?$/.exec(target || ''); return m ? +m[1] : null; };
 
+// Keep only the last five minutes of samples in this page. Break lines across missed polls.
+const samples = new Map();
+function trend(id, metric) {
+  const series = samples.get(id) || [];
+  if (series.length < 2 || offline(id)) return '';
+  const end = series.at(-1).time;
+  const path = series.map((point, i) => {
+    const move = !i || point.time - series[i - 1].time > POLL_MS * 1.5;
+    const x = 55 - (end - point.time) / 300000 * 54;
+    return `${move ? 'M' : 'L'}${x.toFixed(1)} ${(15 - point[metric] * .14).toFixed(1)}`;
+  }).join(' ');
+  return `<svg class="trend" viewBox="0 0 56 16" aria-hidden="true"><title>Recent usage · up to 5 minutes, 0–100%</title><path d="${path}" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>`;
+}
+
 function meter(label, pct, detail, warn = true) {
   const p = Math.max(0, Math.min(100, pct || 0));
   return `<div class="meter"><div class="meter-top"><span>${label}</span><span><b>${p.toFixed(0)}%</b>${detail ? ' · ' + detail : ''}</span></div>
@@ -203,7 +260,7 @@ function meter(label, pct, detail, warn = true) {
 
 // Memory as In use | Cache | Free segments, so reclaimable cache is not mistaken for pressure.
 // Colour follows pressure (macOS % free, Linux PSI stall), not the used percentage. Free is a remainder.
-function memoryMeter(m, pressure) {
+function memoryMeter(id, m, pressure) {
   const total = m.total || 0;
   const pctOf = (n) => (total && n != null ? Math.max(0, Math.min(100, (n / total) * 100)) : 0);
   const usedP = pctOf(m.used);
@@ -211,14 +268,13 @@ function memoryMeter(m, pressure) {
   const freeB = Math.max(0, total - (m.used || 0) - (m.cached || 0));
   let segCls = '', detail = `${bytes(m.used)} of ${bytes(m.total)}`;
   if (pressure && pressure.kind === 'mac_free') {
-    detail += ` · ${pressure.percent}% free`;
     segCls = pressure.percent <= 15 ? 'crit' : pressure.percent <= 30 ? 'hot' : '';
   } else if (pressure && pressure.kind === 'linux_psi') {
     segCls = pressure.percent >= 10 ? 'crit' : pressure.percent >= 2 ? 'hot' : '';
   }
-  return `<div class="meter"><div class="meter-top"><span>Memory</span><span><b>${usedP.toFixed(0)}%</b> · ${detail}</span></div>
+  return `<div class="meter"><div class="meter-top"><span>Memory${trend(id, 'memory')}</span><span><b>${usedP.toFixed(0)}%</b> · ${detail}</span></div>
     <div class="bar seg" title="In use ${bytes(m.used)} · Cache ${bytes(m.cached)} · Free ${bytes(freeB)}"><i class="seg-used ${segCls}" style="width:${usedP}%"></i><i class="seg-cache" style="width:${cacheP}%"></i></div>
-    <div class="seg-legend"><span><span class="sw sw-used"></span>In use ${bytes(m.used)}</span><span><span class="sw sw-cache"></span>Cache ${bytes(m.cached)}</span><span><span class="sw sw-free"></span>Free ${bytes(freeB)}</span></div></div>`;
+    <div class="seg-legend"><span><span class="sw sw-used ${segCls}"></span>In use ${bytes(m.used)}</span><span><span class="sw sw-cache"></span>Cache ${bytes(m.cached)}</span><span><span class="sw sw-free"></span>Free ${bytes(freeB)}</span></div></div>`;
 }
 
 // UPS battery: unlike CPU and memory, a low reading is the bad one.
@@ -272,8 +328,8 @@ function nodeCard(id) {
   const c = d.cpu, m = d.memory, k = d.disk;
   const os = `${d.os === 'macos' ? 'macOS' : 'Linux'} ${esc(d.os_version)}`;
   const pressure = detailsStale(d) ? null : m.pressure;
-  let body = meter(`CPU · ${c.threads} threads`, c.percent, '');
-  body += memoryMeter(m, pressure);
+  let body = meter(`CPU · ${c.threads} threads${trend(id, 'cpu')}`, c.percent, '');
+  body += memoryMeter(id, m, pressure);
   body += meter('Disk', k.percent, `${bytes(k.used)} of ${bytes(k.total)}`);
   if (d.ups && d.ups.percent != null) body += upsMeter(d.ups);
 
@@ -349,7 +405,7 @@ function serviceRow(s) {
   const icon = iconTile(s.icon, s.name);
   const cells = `<span class="dot ${st.status}" title="${esc(st.label)}"></span>
     ${icon}
-    <span class="svc-name">${esc(s.name)}<span>${esc(s.desc)}</span></span>
+    <span class="svc-name">${esc(s.name)}${link ? ' <i aria-hidden="true">↗</i>' : ''}<span>${esc(s.desc)}</span></span>
     <span class="svc-host mono">${esc(host || 'loopback only')}</span>
     <span class="node-tag">${esc(state.inv.nodes[s.node].title)}</span>
     <span class="num lat">${st.ms != null && st.status === 'up' ? st.ms + ' ms' : esc(st.label)}</span>
@@ -402,10 +458,14 @@ function render() {
   const monitored = inv.services.filter((s) => s.monitor !== false);
   const sts = monitored.map(serviceStatus);
   const up = sts.filter((s) => s.status === 'up').length, down = sts.filter((s) => s.status === 'down').length;
-  const dot = online < ids.length || down ? 'down' : up < monitored.length ? 'warn' : 'up';
+  const pending = ids.some(id => !state.nodes[id] && !state.fails[id]);
+  const dot = down || (!pending && online < ids.length) ? 'down' : up < monitored.length || pending ? 'warn' : 'up';
+  const headline = dot === 'up' ? 'All systems operational' : dot === 'down' ? 'Needs attention' : 'Checking fleet';
   document.getElementById('summary').innerHTML =
-    `<span class="dot ${dot}"></span><span><b>${online} of ${ids.length}</b> machines online · <b>${up} of ${monitored.length}</b> services up${down ? ` · <b>${down}</b> down` : ''}</span>` +
-    `<span class="sub">${state.lastSuccess ? 'updated ' + new Date(state.lastSuccess).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : 'waiting for data'}</span>`;
+    `<strong><span class="dot ${dot}"></span>${headline}</strong>
+     <span><b>${online} / ${ids.length}</b> machines online</span>
+     <span><b>${up} / ${monitored.length}</b> services up${down ? ` · <b>${down}</b> down` : ''}</span>
+     <span class="sub" title="Machine checks refresh every 10 seconds">${state.lastSuccess ? '↻ Updated ' + new Date(state.lastSuccess).toLocaleTimeString() : 'Waiting for data'}</span>`;
 }
 
 async function poll(id) {
@@ -415,6 +475,11 @@ async function poll(id) {
     state.nodes[id] = await r.json();
     state.fails[id] = 0;
     state.lastSuccess = Date.now();
+    const { cpu, memory } = state.nodes[id];
+    const time = state.lastSuccess;
+    const recent = (samples.get(id) || []).filter(point => time - point.time <= 300000);
+    recent.push({ time, cpu: cpu.percent, memory: memory.total ? 100 * memory.used / memory.total : 0 });
+    samples.set(id, recent);
   } catch (e) {
     state.fails[id] = (state.fails[id] || 0) + 1;
   }
