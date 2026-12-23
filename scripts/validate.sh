@@ -49,6 +49,7 @@ PY
 python3 scripts/docs.py
 python3 agent/test_metrics.py
 if command -v node >/dev/null 2>&1; then
+  node --check portal/theme.js
   sed -n '/^<script>$/,/^<\/script>$/p' portal/index.html | sed '1d;$d' | node --check
 fi
 out="$(mktemp -d)"; trap 'rm -rf "$out"' EXIT

@@ -1,52 +1,53 @@
 /* Fleet design tokens and shared pieces.
  * Used by the portal (index.html) and, inlined by edge/render.py, by the Gatus
  * status page (with edge/gatus.css). Keep it small and flat: no gradients,
- * glows or shadows. Light and dark follow the system setting. */
+ * glows or shadows. The portal resolves system preference before first paint. */
 
 :root {
-  --bg: #fafafa;
+  color-scheme: light;
+  --bg: #ffffff;
   --surface: #ffffff;
-  --sunken: #f4f4f5;
-  --border: #e4e4e7;
-  --text: #18181b;
-  --muted: #595963;
-  --faint: #686873;
-  --accent: #4f46e5;
-  --ok: #16a34a;
-  --warn: #d97706;
-  --down: #dc2626;
-  --idle: #a1a1aa;
-  --track: #ececef;
-  --radius: 8px;
+  --sunken: #f4f6fa;
+  --border: #dfe5ee;
+  --text: #151d30;
+  --muted: #526078;
+  --faint: #606d83;
+  --accent: #5146df;
+  --teal: #087f80;
+  --ok: #087657;
+  --warn: #a54a07;
+  --down: #bc303c;
+  --idle: #929eaf;
+  --track: #e7ebf2;
+  --radius: 13px;
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  color-scheme: light dark;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0c0c0e;
-    --surface: #141417;
-    --sunken: #1a1a1e;
-    --border: #26262b;
-    --text: #ececef;
-    --muted: #b3b3be;
-    --faint: #90909c;
-    --accent: #8b8cf8;
-    --ok: #3fb950;
-    --warn: #d29922;
-    --down: #f85149;
-    --idle: #5c5c66;
-    --track: #232328;
-  }
+:root.dark {
+  color-scheme: dark;
+  --bg: #0f131b;
+  --surface: #161c27;
+  --sunken: #1d2533;
+  --border: #2d3748;
+  --text: #f2f5fa;
+  --muted: #b6c1d2;
+  --faint: #a4b0c2;
+  --accent: #a49bff;
+  --teal: #4ad0c3;
+  --ok: #60dab1;
+  --warn: #ffc278;
+  --down: #ff8991;
+  --idle: #64728a;
+  --track: #303b4e;
 }
 
 /* Shared header: brand mark, Overview / Status tabs. The status page gets the
  * same look through Gatus's logo, header and buttons settings. */
 .fleet-bar { border-bottom: 1px solid var(--border); }
 .fleet-top { display: flex; align-items: center; gap: 16px; height: 56px; }
-.fleet-mark { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 600; font-size: 15px; text-decoration: none; }
+.fleet-mark { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 600; font-size: 17px; letter-spacing: -.5px; text-decoration: none; }
 .fleet-mark img { width: 22px; height: 22px; display: block; }
-.fleet-tabs { display: flex; gap: 2px; margin-left: auto; }
+.fleet-tabs { display: flex; gap: 3px; }
 .fleet-tabs a { padding: 6px 10px; border-radius: 6px; color: var(--muted); font-size: 13.5px; text-decoration: none; }
 .fleet-tabs a:hover { color: var(--text); background: var(--sunken); }
 .fleet-tabs a[aria-current="page"] { color: var(--text); background: var(--sunken); font-weight: 550; }

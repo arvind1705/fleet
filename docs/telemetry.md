@@ -35,3 +35,9 @@ The visible page polls each node every 10 seconds and Gatus every minute. Hidden
 **All services up** covers current agent probes. An amber resource notice can appear at the same time. Upstream latency measures a node-local probe. The 24-hour column comes from Gatus and can reflect a different route. Immediate portal warnings and sustained Discord alerts have different triggers. The [playback helper](../stacks/media-server/README.md#playback-priority) publishes only the mode, queue limit and timestamp.
 
 For regression checks, open both cards, keep keyboard focus on a summary through a refresh, and verify that processes arrive. Check narrow and wide layouts, both color schemes, an inactive tab and resuming the page. Validate alert changes against the generated Gatus configuration.
+
+## Overview layout and themes
+
+The header offers White, Dark and System. System follows the browser preference. The selection is stored in local storage per browser and origin, so the LAN and tailnet names can differ. Gatus shares the palette and has its own independent appearance control.
+
+Each machine shows CPU, RAM and storage, plus Linux I/O stalls or UPS state. Recent charts use real samples on a 0–100% scale and need at least two readings. Open Details for addresses, available memory, pressure, processes and controls. The media panel shows Jellyfin activity and the qBittorrent queue limit. Application tiles open the service in a separate tab and show upstream response, edge uptime and workload resources when available. Expand Tailnet for peer details. All panels reuse the existing polling schedule.

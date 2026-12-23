@@ -10,7 +10,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=4">
 <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=4">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=5">
-<link rel="stylesheet" href="/fleet.css?v=3">
+<script src="/theme.js?v=1"></script>
+<link rel="stylesheet" href="/fleet.css?v=4">
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { font-family: var(--font); background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
@@ -20,61 +21,56 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
 .wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
 body > .wrap { padding-bottom: 48px; }
 
-.summary { display: flex; align-items: center; gap: 8px 24px; margin-top: 22px; padding: 16px 20px; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; flex-wrap: wrap; }
-.summary strong { display: flex; align-items: center; gap: 10px; font-size: 17px; color: var(--text); font-weight: 600; }
-.summary b { color: var(--text); font-weight: 600; }
-.summary .sub { margin-left: auto; }
-.summary .dot { width: 10px; height: 10px; }
-h2 { font-size: 17px; font-weight: 600; margin: 28px 0 10px; }
-h2 span { font-size: 13px; font-weight: 400; color: var(--faint); margin-left: 6px; }
+.theme { margin-left: auto; display: flex; align-items: center; gap: 6px; color: var(--muted); }
+.theme select { background: var(--surface); color: var(--text); padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 13px; cursor: pointer; }
+.summary { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; margin: 26px 0 19px; color: var(--muted); }
+h1 { font-size: 28px; letter-spacing: -.95px; color: var(--text); line-height: 1.25; margin-bottom: 4px; }
+.summary strong { display: flex; align-items: center; gap: 8px; margin-left: auto; font-size: 13px; font-weight: 600; border-radius: 24px; padding: 7px 12px; color: var(--ok); background: color-mix(in srgb, currentColor 9%, transparent); }
+.summary strong.warn { color: var(--warn); }
+.summary strong.down { color: var(--down); }
+.notice { flex-basis: 100%; color: var(--warn); background: color-mix(in srgb, currentColor 8%, transparent); border-radius: 8px; padding: 9px 14px; font-size: 13px; }
+h2 { font-size: 18px; font-weight: 600; letter-spacing: -.4px; margin: 24px 0 12px; }
+h2 span, #tailnet-sub { font-size: 13px; font-weight: 400; letter-spacing: normal; color: var(--faint); margin-left: 6px; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
 .mono { font-family: var(--mono); font-size: 12px; }
 .sub { color: var(--faint); font-size: 12px; }
+body { font-variant-numeric: tabular-nums; }
 
 /* Machines */
 .nodes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 370px), 1fr)); gap: 16px; }
-.node { display: flex; flex-direction: column; padding: 18px; min-width: 0; }
+.node { --tone: var(--accent); padding: 18px 20px 14px; min-width: 0; }
+.node[data-os="macos"] { --tone: var(--teal); }
 .nodes:has(details[open]) { align-items: start; }
-.node-head { display: flex; align-items: baseline; gap: 8px; }
-.node-head .dot { align-self: center; }
-.node-title { font-weight: 600; font-size: 17px; }
-.node-role { color: var(--muted); font-size: 13px; }
-.node-up { margin-left: auto; color: var(--faint); font-size: 12px; white-space: nowrap; }
-.node .sub { margin: 3px 0 4px 48px; overflow-wrap: anywhere; }
-.meter { margin-top: 13px; }
-.meter-top > span:last-child { text-align: right; }
-.metric-name { min-width: 52px; }
-.trend { width: 56px; height: 16px; color: var(--accent); vertical-align: middle; margin-left: 8px; }
-.meter-top { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); margin-bottom: 5px; font-variant-numeric: tabular-nums; }
-.meter-top b { color: var(--text); font-weight: 550; }
-.bar { height: 6px; background: var(--track); border-radius: 2px; overflow: hidden; }
-.bar > i { display: block; height: 100%; background: var(--accent); border-radius: 2px; transition: width .4s ease; }
-.bar > i.hot { background: var(--warn); opacity: 1; }
-.bar > i.crit { background: var(--down); opacity: 1; }
-.meter-note { font-size: 12px; color: var(--faint); margin-top: 5px; }
-.meter-top > span:first-child { display: flex; align-items: center; gap: 6px; }
-.meter-top > span:first-child small { color: var(--faint); font-size: 11px; }
-.workloads { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
-.work { padding: 15px 18px; min-width: 0; }
-.work + .work { border-left: 1px solid var(--border); }
-.work-title, .work-data { display: flex; align-items: center; gap: 8px; }
-.work-title { font-weight: 600; }
-.work-title small { margin-left: auto; color: var(--muted); font-size: 12px; font-weight: 400; }
-.work-data { margin-top: 10px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-.work-data b { font-size: 14px; color: var(--text); font-weight: 550; }
-.work-data span + span { margin-left: auto; }
-.work-data span { white-space: nowrap; }
-.work-title small, .work-data { text-align: right; }
-.work-title .svc-icon { width: 21px; height: 21px; }
-.notice { color: var(--warn); font-size: 13px; flex-basis: 100%; }
-.bar > i.power { background: var(--muted); }
-.node-head .dot + .svc-icon { flex-shrink: 0; }
-@media (max-width: 900px) {
-  .workloads { grid-template-columns: 1fr; }
-  .work { padding: 12px 14px; }
-  .work + .work { border-left: 0; border-top: 1px solid var(--border); }
-  .work-data { margin-top: 6px; }
-}
+.node-head, .readout, .meter-top, .aux, .playback, .app-head, .app-foot { display: flex; align-items: center; gap: 9px; }
+.node-title { font-weight: 650; font-size: 18px; letter-spacing: -.45px; }
+.node-role, .node-up, .meter-top, .aux { font-size: 13px; color: var(--muted); }
+.node-up { margin-left: auto; font-size: 12px; }
+.node .sub { overflow-wrap: anywhere; margin-top: 8px; }
+.figures { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 18px 0 15px; }
+.figure { min-width: 0; }
+.figure + .figure { border-left: 1px solid var(--border); padding-left: 18px; }
+.figure-label { color: var(--muted); font-size: 12px; font-weight: 550; }
+.figure b { display: block; font-size: 30px; font-weight: 600; letter-spacing: -1px; line-height: 1.25; }
+.readout { justify-content: space-between; }
+.trend { display: block; width: 55%; min-width: 0; height: 36px; color: var(--tone); }
+.figure .sub { display: block; margin-top: 3px; }
+.meter-top, .aux { justify-content: space-between; }
+.meter-top b, .aux b { color: var(--text); font-weight: 600; }
+.bar { height: 6px; background: var(--track); border-radius: 4px; overflow: hidden; margin-top: 6px; }
+.bar i { display: block; height: 100%; background: var(--tone); border-radius: 4px; transition: width .4s ease; }
+.bar i.hot { background: var(--warn); }
+.bar i.crit { background: var(--down); }
+.hot b, .aux.hot b { color: var(--warn); }
+.crit b, .aux.crit b { color: var(--down); }
+.aux { margin-top: 13px; min-height: 22px; }
+.aux .trend { flex: 1; height: 22px; max-width: 120px; }
+.aux span:last-child { text-align: right; }
+.playback { gap: 14px; margin-top: 16px; padding: 14px 18px; background: var(--sunken); border-radius: var(--radius); flex-wrap: wrap; }
+.playback svg { color: var(--accent); width: 36px; flex: none; }
+.playback strong { font-size: 15px; font-weight: 600; }
+.playback .sub { margin-top: 2px; }
+.playback .slots { margin-left: auto; font-size: 13px; color: var(--muted); }
+.playback[hidden] { display: none; }
 .control { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; font-size: 13px; color: var(--muted); }
 .control .label { display: flex; align-items: center; gap: 8px; }
 button { font: inherit; font-size: 12.5px; padding: 4px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; }
@@ -94,7 +90,7 @@ summary:hover { color: var(--text); }
 .kv b { display: block; font-weight: 500; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cores { display: flex; gap: 2px; height: 18px; align-items: flex-end; margin-top: 10px; }
 .cores > i { flex: 1; background: var(--track); border-radius: 1px; min-height: 2px; position: relative; overflow: hidden; }
-.cores > i > i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--accent); }
+.cores > i > i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--tone); }
 .block { margin-top: 14px; }
 .block-title { color: var(--muted); font-size: 12px; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
 table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
@@ -105,30 +101,30 @@ td.r { text-align: right; white-space: nowrap; padding-left: 8px; }
 .warn-text { color: var(--warn); font-size: 12px; margin-top: 4px; }
 
 /* Services */
-.svcs { overflow: hidden; }
-.svc { display: grid; grid-template-columns: 16px 24px minmax(0, 1.4fr) minmax(0, 1.2fr) 88px 88px 70px; gap: 12px; align-items: center; padding: 11px 16px; border-top: 1px solid var(--border); color: var(--text); }
+.svcs { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
+.svc { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 15px 16px; color: var(--text); }
+a.svc:is(:hover, :focus-visible) { border-color: var(--accent); background: var(--sunken); text-decoration: none; }
+a.svc:hover .svc-name { color: var(--accent); }
+.app-head .svc-icon { width: 30px; height: 30px; background: transparent; border: none; }
+.app-head .dot { margin-left: auto; }
+.svc-name { font-size: 15px; font-weight: 600; letter-spacing: -.25px; overflow-wrap: anywhere; }
+.svc-name i { font-size: 12px; font-style: normal; color: var(--faint); }
+.app-info, .app-foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; font-size: 12px; color: var(--muted); }
+.app-foot { padding-top: 9px; border-top: 1px solid var(--border); margin-top: auto; }
+.app-info b, .app-foot b { color: var(--text); font-weight: 550; }
+.app-info .down { color: var(--down); font-weight: 600; }
+.app-info .host { overflow-wrap: anywhere; }
 .svc-icon { position: relative; width: 24px; height: 24px; border-radius: 6px; background: var(--sunken); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: 11px; font-weight: 600; color: var(--muted); flex: none; }
 .svc-icon img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
 .svc-icon.sm { width: 20px; height: 20px; border-radius: 5px; }
 /* Monochrome OS marks (Apple, Linux) are black paths; invert them in dark mode. */
-@media (prefers-color-scheme: dark) { .svc-icon img.mono { filter: invert(1); } }
-.node-head .svc-icon { align-self: center; }
-.svc:first-child { border-top: 0; }
-a.svc:focus-visible { outline-offset: -3px; }
-a.svc:is(:hover, :focus-visible) { background: var(--sunken); text-decoration: none; color: var(--accent); }
-.svc-name i { color: var(--faint); font-size: 12px; font-style: normal; }
-.svc:not(.head) .node-tag { justify-self: end; padding: 2px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--sunken); }
-.svc.head { background: var(--sunken); }
-.svc-name { font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.svc-name span { display: block; color: var(--muted); font-weight: 400; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; }
-.svc-host { color: var(--muted); overflow-wrap: anywhere; }
-.svc .num { color: var(--muted); font-size: 12.5px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.svc .node-tag { color: var(--muted); font-size: 12.5px; text-align: right; white-space: nowrap; }
-.svc.head { padding-top: 8px; padding-bottom: 8px; color: var(--faint); font-size: 11.5px; }
-.svc.head .num, .svc.head .node-tag { color: var(--faint); font-size: 11.5px; }
+html.dark .svc-icon img.mono { filter: invert(1); }
+.node-head .svc-icon { background: none; border: 0; }
+.peers { margin-top: 22px; padding: 0 16px; }
+.peers > summary { padding: 14px 0; font-size: 15px; font-weight: 600; color: var(--text); }
 
 /* Tailnet */
-.tailnet { overflow-x: auto; padding: 4px 16px; }
+.tailnet { overflow-x: auto; padding-bottom: 8px; }
 .tailnet table { min-width: 560px; }
 .tailnet th { text-align: left; font-weight: 400; font-size: 11.5px; color: var(--faint); padding: 8px 12px 8px 0; border-bottom: 1px solid var(--border); }
 .tailnet td, .tailnet td:first-child { padding: 8px 12px 8px 0; max-width: none; width: auto; white-space: nowrap; overflow: visible; }
@@ -141,10 +137,8 @@ footer { margin-top: 32px; color: var(--faint); font-size: 12px; display: flex; 
 footer code { font-family: var(--mono); }
 
 @media (max-width: 800px) {
-  .summary { gap: 6px 14px; padding: 12px 14px; }
-  .summary strong { flex-basis: 100%; }
-  .summary .sub { margin-left: 0; }
-  .tailnet { padding: 0 12px; }
+  .svcs { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .summary .sub { display: none; }
   .tailnet table { min-width: 0; }
   .tailnet thead { display: none; }
   .tailnet tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 12px 0; }
@@ -155,34 +149,38 @@ footer code { font-family: var(--mono); }
   .tailnet td:last-child { justify-self: end; }
   .tailnet td:empty { display: none; }
   .tailnet td:last-child { grid-column: 2; }
-  .svc-name span { white-space: normal; }
-  .svc.head + .svc { border-top: 0; }
-  .svc { grid-template-columns: 16px 24px minmax(0, 1fr) auto; row-gap: 2px; }
-  .svc .svc-icon { grid-column: 2; grid-row: 1 / span 2; }
-  .svc .svc-name { grid-column: 3; grid-row: 1; }
-  .svc .svc-host { grid-column: 3; grid-row: 2; font-size: 12.5px; }
-  .svc .node-tag, .svc .lat { display: none; }
-  .svc .upt { grid-column: 4; grid-row: 1 / span 2; }
-  .svc.head { display: none; }
 }
-@media (max-width: 480px) {
+@media (max-width: 570px) {
   .wrap { padding-inline: 12px; }
-  .summary { font-size: 13px; margin-top: 14px; }
-  .summary .sub { flex-basis: 100%; }
-  h2 { margin-top: 20px; }
-  .nodes { gap: 12px; }
-  .node { padding: 12px; }
-  .node-head { flex-wrap: wrap; gap: 4px 7px; }
+  .fleet-top { gap: 8px; }
+  .fleet-tabs a { padding: 6px; font-size: 13px; }
+  .fleet-mark { font-size: 15px; gap: 6px; }
+  .theme select { padding: 6px 3px; font-size: 12px; }
+  .summary { margin: 18px 0 14px; gap: 9px; font-size: 13px; }
+  .summary strong { padding: 5px 8px; font-size: 12px; }
+  h1 { font-size: 22px; }
+  .node { padding: 14px; }
   .node-role { display: none; }
-  .node .sub { margin: 4px 0 0; }
-  .meter { margin-top: 10px; }
-  .meter-top { font-size: 12px; }
-  .trend, #window { display: none; }
-  .meter-top > span:first-child small { display: none; }
-  h2 span { font-size: 12px; }
-  .svc { padding: 10px; column-gap: 8px; grid-template-columns: 10px 24px minmax(0, 1fr) auto; }
-  .svc .upt::after { content: "24h"; display: block; color: var(--faint); font-size: 11px; }
-  summary { padding: 4px 0; }
+  .nodes, .svcs { gap: 10px; }
+  .figures { gap: 10px; margin: 12px 0; }
+  .figure + .figure { padding-left: 10px; }
+  .figure b { font-size: 25px; }
+  .figure .sub { font-size: 11px; }
+  .playback { margin-top: 10px; padding: 12px; gap: 8px; }
+  .playback .slots { margin: 0; width: 100%; padding-left: 44px; }
+  .svc { padding: 12px; }
+  .app-head { flex-wrap: wrap; gap: 6px; }
+  .app-head .svc-icon { width: 25px; height: 25px; }
+  .svc-name { order: 3; width: 100%; font-size: 14px; }
+  .app-info, .app-foot { flex-direction: column; align-items: start; }
+  .peers { padding: 0 10px; }
+  #tailnet-sub { font-size: 12px; }
+}
+@media (max-width: 374px) {
+  .fleet-mark { font-size: 0; gap: 0; }
+  .summary strong { margin-left: 0; }
+  .svc { padding: 9px; }
+  .svc-name { font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -195,25 +193,24 @@ footer code { font-family: var(--mono); }
       <a href="/" aria-current="page">Overview</a>
       <a id="status-link" href="#" hidden>Status</a>
     </nav>
+    <label class="theme"><select id="theme" aria-label="Color theme">
+      <option value="system">System</option><option value="white">White</option><option value="dark">Dark</option>
+    </select></label>
   </div>
 </header>
 <div class="wrap">
 
-  <div class="summary card" id="summary">Loading…</div>
+  <div class="summary" id="summary">Loading…</div>
+  <section class="nodes" id="nodes" aria-label="Machines"></section>
+  <section class="playback" id="playback" aria-label="Media activity" hidden></section>
 
-  <h2>Machines <span id="window"></span></h2>
-  <section class="nodes" id="nodes"></section>
+  <h2>Applications <span>Upstream latency · 24h uptime</span></h2>
+  <section class="svcs" id="services" aria-label="Applications"></section>
 
-  <section id="work" hidden>
-    <h2>Workloads <span title="CPU is per logical core. Memory excludes inactive file cache.">Devbox · CPU per core · working memory</span></h2>
-    <div class="card workloads" id="workloads"></div>
-  </section>
-
-  <h2>Services</h2>
-  <section class="card svcs" id="services"></section>
-
-  <h2>Tailnet <span id="tailnet-sub"></span></h2>
-  <section class="card tailnet" id="tailnet"></section>
+  <details class="card peers">
+    <summary>Tailnet <span id="tailnet-sub"></span></summary>
+    <section class="tailnet" id="tailnet"></section>
+  </details>
 
   <footer>
     <span>Names: <code id="dns-hint"></code></span>
@@ -266,43 +263,59 @@ function trend(id, metric) {
   if (series.length < 2 || offline(id)) return '<span class="trend"></span>';
   const end = series.at(-1).time;
   const span = Math.max(1, end - series[0].time);
-  const path = series.map((point, i) => {
-    const move = !i || point.time - series[i - 1].time > POLL_MS * 1.5;
-    const x = 55 - (end - point.time) / span * 54;
-    return `${move ? 'M' : 'L'}${x.toFixed(1)} ${(15 - point[metric] * .14).toFixed(1)}`;
-  }).join(' ');
-  return `<svg class="trend" viewBox="0 0 56 16" aria-hidden="true"><title>Recent usage · ${Math.round(span / 1000)}s, 0–100%</title><path d="${path}" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>`;
+  // Use actual sample times and never fill across a missed poll.
+  const groups = [];
+  for (const [i, point] of series.entries()) {
+    if (!i || point.time - series[i - 1].time > POLL_MS * 1.5) groups.push([]);
+    const x = (point.time - series[0].time) * 148 / span + 1;
+    const y = 39 - point[metric] * .37;
+    groups.at(-1).push([x.toFixed(1), y.toFixed(1)]);
+  }
+  const lines = groups.map(points => {
+    const path = 'M' + points.map(p => p.join(' ')).join(' L');
+    return `<path d="${path} V40 H${points[0][0]} Z" fill="currentColor" opacity=".1"/>
+      <path d="${path}" stroke="currentColor" stroke-width="1.8" vector-effect="non-scaling-stroke" fill="none"/>`;
+  }).join('');
+  return `<svg class="trend" viewBox="0 0 150 40" preserveAspectRatio="none" aria-hidden="true">
+    <title>Last ${Math.round(span / 1000)}s · 0–100%</title>${lines}</svg>`;
 }
 
-function meter(label, pct, detail, warn = true, severity = '') {
-  if (!Number.isFinite(pct)) return `<div class="meter"><div class="meter-top"><span>${label}</span><span>Unavailable</span></div><div class="bar"></div></div>`;
-  const p = Math.max(0, Math.min(100, pct));
-  return `<div class="meter"><div class="meter-top"><span>${label}</span><span><b>${p.toFixed(0)}%</b>${detail ? ' · ' + detail : ''}</span></div>
-    <div class="bar"><i class="${warn ? level(p) : severity}" style="width:${p}%"></i></div></div>`;
+function figure(id, metric, label, percent, note, severity) {
+  const value = Number.isFinite(percent) ? Math.round(percent) + '%' : '–';
+  return `<div class="figure ${severity}">
+    <div class="figure-label">${label}</div>
+    <div class="readout"><b>${value}</b>${trend(id, metric)}</div>
+    <span class="sub">${note}</span>
+  </div>`;
 }
 
-// Linux availability already includes reclaimable cache. macOS reports separate page counters.
-function memoryMeter(id, m, pressure) {
-  const mac = state.nodes[id].os === 'macos';
-  const label = `<span class="metric-name">Memory</span>${trend(id, 'memory')}`;
-  const usage = mac ? 'estimated' : 'used';
-  const note = mac ? `${bytes(m.cached)} file-backed · ${bytes(m.compressed)} compressed`
-    : `${bytes(m.available)} available including reclaimable cache`;
-  const severity = !pressure ? '' : mac
-    ? (pressure.percent <= (state.nodes[id].limits?.memory_free_percent ?? 10) ? 'crit' : pressure.percent <= 30 ? 'hot' : '')
-    : (pressure.percent >= 10 ? 'crit' : pressure.percent >= 2 ? 'hot' : '');
-  return meter(label, m.percent, `${bytes(m.used)} / ${bytes(m.total)} ${usage}`, false, severity)
-    + `<div class="meter-note">${m.percent == null ? 'Waiting for valid memory counters' : note}</div>`;
-}
-
-// UPS battery: unlike CPU and memory, a low reading is the bad one.
-function upsMeter(u) {
-  const p = Math.max(0, Math.min(100, u.percent || 0));
-  const cls = u.low_battery ? 'crit' : u.on_battery ? 'hot' : 'power';
-  const detail = [u.on_battery == null ? 'source unknown' : u.on_battery ? 'on battery' : 'on AC',
-    u.runtime_minutes != null ? `${minutes(u.runtime_minutes)} runtime` : ''].filter(Boolean).join(' · ');
-  return `<div class="meter"><div class="meter-top"><span>UPS · ${esc(u.name || 'battery')}</span><span><b>${p.toFixed(0)}%</b> · ${esc(detail)}</span></div>
-    <div class="bar"><i class="${cls}" style="width:${p}%"></i></div></div>`;
+function resources(id, d) {
+  const { cpu, memory, disk, ups, limits } = d;
+  const mac = d.os === 'macos';
+  const pressure = memory.pressure?.percent;
+  const memoryLevel = mac
+    ? (pressure <= limits.memory_free_percent ? 'crit' : pressure <= 30 ? 'hot' : '')
+    : (pressure >= 10 ? 'crit' : pressure >= 2 ? 'hot' : '');
+  const diskLevel = disk.percent >= limits.disk_percent ? 'crit' : disk.percent >= 75 ? 'hot' : '';
+  const ram = memory.percent == null ? 'Unavailable' : `${bytes(memory.used)} / ${bytes(memory.total)}`;
+  let html = `<div class="figures">
+    ${figure(id, 'cpu', 'CPU', cpu.percent, cpu.threads + ' threads', level(cpu.percent))}
+    ${figure(id, 'memory', mac ? 'Memory · est.' : 'Memory', memory.percent, ram, memoryLevel)}
+    </div>
+    <div class="meter-top ${diskLevel}"><span>Storage</span><span><b>${Math.round(disk.percent)}%</b> · ${bytes(disk.available)} available</span></div>
+    <div class="bar"><i class="${diskLevel}" style="width:${disk.percent}%"></i></div>`;
+  if (!mac) {
+    const io = d.io_stall;
+    html += `<div class="aux ${io >= 20 ? 'hot' : ''}"><span>I/O stalls</span>${trend(id, 'io')}
+      <span><b>${io == null ? '–' : io.toFixed(1) + '%'}</b> · 10s average</span></div>`;
+  }
+  if (ups || state.inv.nodes[id].ups) {
+    const source = ups?.on_battery == null ? 'Unknown source' : ups.on_battery ? 'On battery' : 'On AC';
+    const runtime = ups?.runtime_minutes == null ? '' : ' · ' + minutes(ups.runtime_minutes) + ' left';
+    html += `<div class="aux ${ups?.low_battery ? 'crit' : ups?.on_battery ? 'hot' : ''}"><span>UPS</span>
+      <span><b>${ups?.percent == null ? '–' : Math.round(ups.percent) + '%'}</b> · ${source}${runtime}</span></div>`;
+  }
+  return html;
 }
 
 // What a `tailscale serve` route forwards to, named from the inventory.
@@ -342,19 +355,12 @@ function nodeCard(id) {
   const off = offline(id);
   if (!d) {
     const lost = state.fails[id] >= 2;
-    return `<article class="card node" data-node="${esc(id)}"><div class="node-head"><span class="dot"></span>${iconTile(meta.icon, meta.title, { mono: true })}<span class="node-title">${esc(meta.title)}</span><span class="node-role">${esc(meta.role)}</span><span class="node-up">${lost ? 'offline' : 'checking'}</span></div><div class="sub">${lost ? 'Agent unreachable · retrying' : 'Waiting for the agent…'}</div></article>`;
+    return `<article class="card node" data-node="${esc(id)}" data-os="${esc(meta.os)}"><div class="node-head"><span class="dot"></span>${iconTile(meta.icon, meta.title, { mono: true })}<span class="node-title">${esc(meta.title)}</span><span class="node-role">${esc(meta.role)}</span><span class="node-up">${lost ? 'offline' : 'checking'}</span></div><div class="sub">${lost ? 'Agent unreachable · retrying' : 'Waiting for the agent…'}</div></article>`;
   }
   const c = d.cpu, m = d.memory, k = d.disk;
   const os = `${d.os === 'macos' ? 'macOS' : 'Linux'} ${esc(d.os_version)}`;
   const pressure = off ? null : m.pressure;
-  let body = meter(`<span class="metric-name">CPU</span>${trend(id, 'cpu')}<small>${c.threads} threads</small>`, c.percent, '');
-  body += memoryMeter(id, m, pressure);
-  body += meter('Disk', k.percent, `${bytes(k.available)} available`, false,
-    k.percent >= (d.limits?.disk_percent ?? 90) ? 'crit' : k.percent >= 75 ? 'hot' : '');
-  if (d.os === 'linux') {
-    body += meter('I/O stalls', d.io_stall, '10s average', false, d.io_stall >= 20 ? 'hot' : '');
-  }
-  if (d.ups && d.ups.percent != null) body += upsMeter(d.ups);
+  let body = resources(id, d);
 
   let controls = '';
   for (const stack of meta.controls || []) {
@@ -385,12 +391,15 @@ function nodeCard(id) {
       <div><span>Link</span><b>${esc(d.ups.transport || '–')}${d.ups.voltage != null ? ' · ' + d.ups.voltage + ' V' : ''}</b></div>
     </div></div>` : '';
 
-  body += `<details data-key="details"><summary>Details${meta.controls?.length ? " & controls" : ""}</summary>${controls}
+  body += `<details data-key="details"><summary>Details${meta.controls?.length ? " & controls" : ""}</summary>
+    <div class="sub">${esc(d.hostname)} · ${os} · ${esc(meta.tailscale_ip)}</div>
+    ${controls}
     <div class="kv">
       <div title="Runnable tasks over 1, 5 and 15 minutes"><span>Load</span><b>${(c.load || []).map((x) => x.toFixed(2)).join(' ')}</b></div>
       <div><span>${c.temp != null ? 'Temperature' : 'Uptime'}</span><b>${c.temp != null ? c.temp.toFixed(0) + ' °C' : uptime(d.uptime_seconds)}</b></div>
       <div><span>Network in / out</span><b>${rate(d.network.rx_rate)} / ${rate(d.network.tx_rate)}</b></div>
       <div title="macOS: pressure-based free memory. Linux: time tasks stalled on memory over 10 seconds."><span>Memory pressure</span><b>${pressureText}</b></div>
+      ${m.available != null ? `<div><span>Available incl. cache</span><b>${bytes(m.available)}</b></div>` : ''}
       <div><span>Free pages</span><b>${bytes(m.free)}</b></div>
       <div><span>Disk used / total</span><b>${bytes(k.used)} / ${bytes(k.total)}</b></div>
       <div><span>CPU sample</span><b>${c.interval == null ? '–' : c.interval + ' s'}</b></div>
@@ -406,10 +415,9 @@ function nodeCard(id) {
     <div class="sub" style="margin-top:12px">Sampled ${time(d.timestamp)} · services ${time(d.slow_sampled_at)} · processes ${time(d.details_sampled_at)}</div>
   </details>`;
 
-  return `<article class="card node" data-node="${esc(id)}">
+  return `<article class="card node" data-node="${esc(id)}" data-os="${esc(meta.os)}">
     <div class="node-head"><span class="dot ${off ? 'down' : 'up'}"></span>${iconTile(meta.icon, meta.title, { mono: true })}<span class="node-title">${esc(meta.title)}</span><span class="node-role">${esc(meta.role)}</span>
       <span class="node-up">${off ? 'offline · ' + time(d.timestamp) : state.fails[id] ? 'retrying' : 'up ' + uptime(d.uptime_seconds)}</span></div>
-    <div class="sub">${esc(d.hostname)} · ${os} · ${esc(meta.tailscale_ip)}</div>
     ${body}</article>`;
 }
 
@@ -431,15 +439,20 @@ function serviceRow(s) {
   const link = s.url || (host ? `http://${host}${s.link_path || ''}` : '');
   const check = state.checks[`${state.inv.nodes[s.node].title}/${s.name}`];
   const upt = check && Date.now() - check.time < 150000 && Number.isFinite(check.uptime) ? `${(check.uptime * 100).toFixed(check.uptime === 1 ? 0 : 1)}%` : '–';
-  const icon = iconTile(s.icon, s.name);
-  const cells = `<span class="dot ${st.status}" title="${esc(st.label)}"></span>
-    ${icon}
-    <span class="svc-name">${esc(s.name)}${link ? ' <i aria-hidden="true">↗</i>' : ''}<span>${st.status !== 'up' ? esc(st.label) + ' · ' : ''}${esc(s.desc)}</span></span>
-    <span class="svc-host mono">${esc(host || 'loopback only')}</span>
-    <span class="node-tag">${esc(state.inv.nodes[s.node].title)}</span>
-    <span class="num lat">${st.ms != null && st.status === 'up' ? st.ms + ' ms' : esc(st.label)}</span>
-    <span class="num upt" title="Share of successful checks in the last 24 hours (Gatus)">${upt}</span>`;
-  return link ? `<a data-id="${esc(s.id)}" class="svc" href="${esc(link)}" target="_blank" rel="noopener">${cells}</a>` : `<div data-id="${esc(s.id)}" class="svc">${cells}</div>`;
+  const node = state.nodes[s.node];
+  const stats = !offline(s.node) && !slowStale(node) && node.services[s.id]?.resources;
+  const latency = st.status === 'up' && st.ms != null ? st.ms + ' ms' : esc(st.label);
+  const extra = stats && stats.working != null
+    ? `<span title="CPU per logical core · working memory">CPU <b>${esc(stats.cpu)}</b> · RAM <b>${bytes(stats.working)}</b></span>`
+    : `<span>${esc(s.desc)}</span>`;
+  const cells = `<span class="app-head">${iconTile(s.icon, s.name)}
+    <span class="svc-name">${esc(s.name)}${link ? ' <i aria-hidden="true">↗</i>' : ''}</span>
+    <span class="dot ${st.status}" title="${esc(st.label)}"></span></span>
+    <span class="app-info"><span class="host">${esc(host || 'loopback only')}</span>
+      <span class="${st.status}" title="Upstream response">${latency}</span></span>
+    <span class="app-foot">${extra}<span title="Gatus successful checks in the last 24 hours"><b>${upt}</b> 24h</span></span>`;
+  const attrs = `data-id="${esc(s.id)}" class="svc card" title="${esc(s.desc)} · ${esc(state.inv.nodes[s.node].title)}"`;
+  return link ? `<a ${attrs} href="${esc(link)}" target="_blank" rel="noopener">${cells}</a>` : `<div ${attrs}>${cells}</div>`;
 }
 
 // Every machine on the tailnet, as the edge sees it (another fleet node's view if the edge is down).
@@ -447,7 +460,7 @@ function renderTailnet() {
   const ids = Object.keys(state.inv.nodes).sort((a, b) => !!state.inv.nodes[b].edge - !!state.inv.nodes[a].edge);
   const src = ids.find((id) => state.nodes[id] && state.nodes[id].tailscale && !offline(id));
   const el = document.getElementById('tailnet');
-  if (!src) { el.innerHTML = '<div class="sub" style="padding:8px 0">Waiting for Tailscale status…</div>'; return; }
+  if (!src) { document.getElementById('tailnet-sub').textContent = 'Unavailable'; el.innerHTML = '<div class="sub" style="padding:8px 0">Waiting for Tailscale status…</div>'; return; }
   const ts = state.nodes[src].tailscale;
   const rows = [Object.assign({}, ts, { online: ts.backend_state === 'Running', self: true }), ...(ts.peers || [])];
   const fleetByIp = Object.fromEntries(Object.entries(state.inv.nodes).map(([id, n]) => [n.tailscale_ip, n.title]));
@@ -497,37 +510,37 @@ function patch(parent, html) {
   sync(parent, template.content);
 }
 
-function renderWorkloads() {
-  const rows = state.inv.services.filter(s => s.stack && s.stack !== 'monitoring');
-  document.getElementById('work').hidden = !rows.length;
-  patch(document.getElementById('workloads'), rows.map(s => {
-    const d = state.nodes[s.node];
-    const fresh = !offline(s.node) && !slowStale(d);
-    const stats = fresh && d.services[s.id]?.resources;
-    const media = fresh && d.playback;
-    let label = serviceStatus(s).label;
-    if (label === 'up' && media && s.id === 'jellyfin') label = media.mode;
-    if (label === 'up' && media && s.id === 'qbittorrent') label = media.slots === 1 ? '1 slot' : '2 slots';
-    if (label === 'up' && s.id === 'langfuse') label = d.containers.filter(c => c.project === s.stack && c.state === 'running').length + ' containers';
-    return `<div class="work"><div class="work-title">${iconTile(s.icon, s.name)}${esc(s.name)}<small>${esc(label)}</small></div>
-      <div class="work-data"><span>CPU <b>${esc(stats?.cpu || '–')}</b></span><span>RAM <b>${bytes(stats?.working)}</b></span></div></div>`;
-  }).join(''));
+function renderPlayback() {
+  const service = state.inv.services.find(s => s.id === 'jellyfin');
+  const panel = document.getElementById('playback');
+  panel.hidden = !service;
+  if (!service) return;
+  const d = state.nodes[service.node];
+  const status = serviceStatus(service);
+  const media = status.status === 'up' && !state.fails[service.node] && d.playback;
+  const title = !media ? 'Jellyfin · ' + (status.status === 'up' ? 'Playback data unavailable' : status.label)
+    : media.mode === 'Idle' ? 'Ready for playback' : 'Jellyfin · ' + media.mode;
+  const slots = media ? `${media.slots} download slot${media.slots === 1 ? '' : 's'}` : 'Queue unavailable';
+  const mode = !media ? 'Waiting for a fresh reading' : media.mode === 'Idle' ? 'No active streams' : 'Playback priority enabled';
+  patch(panel, `<svg viewBox="0 0 40 34" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+    <rect x="2" y="2" width="36" height="25" rx="5"/><path d="M12 32h16" stroke-linecap="round"/>
+    <path d="M17 9l9 5.5-9 5.5Z" fill="currentColor" stroke="none"/></svg>
+    <div><strong>${esc(title)}</strong><div class="sub">${mode}</div></div>
+    <div class="slots">qBittorrent · <b>${esc(slots)}</b></div>`);
 }
 
 function render() {
   const inv = state.inv;
   const ids = Object.keys(inv.nodes);
   patch(document.getElementById('nodes'), ids.map(nodeCard).join(''));
-  renderWorkloads();
+  renderPlayback();
   const span = Math.max(0, ...[...samples.values()].map(rows => (rows.at(-1).time - rows[0].time) / 1000));
-  document.getElementById('window').textContent = span ? `Trends · last ${Math.round(span)}s` : '';
+  const history = span >= 1 ? ` · Trends ${Math.round(span)}s` : '';
 
   const rank = (s) => { const st = serviceStatus(s); return s.monitor === false ? 3 : st.status === 'down' ? 0 : st.status ? 2 : 1; };
   const services = [...inv.services].sort((a, b) => rank(a) - rank(b));
   const focused = document.activeElement?.closest('.svc')?.dataset.id;
-  patch(document.getElementById('services'),
-    `<div class="svc head"><span></span><span></span><span>Service</span><span>Address</span><span class="node-tag">Machine</span><span class="num">Upstream</span><span class="num">24h edge</span></div>` +
-    services.map(serviceRow).join(''));
+  patch(document.getElementById('services'), services.map(serviceRow).join(''));
   if (focused && document.activeElement === document.body) document.querySelector(`[data-id="${CSS.escape(focused)}"]`)?.focus({preventScroll:true});
   renderTailnet();
 
@@ -558,10 +571,9 @@ function render() {
   }
   const headline = dot === 'down' ? 'Needs attention' : dot === 'up' ? 'All services up' : sts.some(s => s.status === 'idle') ? 'Optional service stopped' : 'Checking fleet';
   document.getElementById('summary').innerHTML =
-    `<strong><span class="dot ${warnings.length && dot === 'up' ? 'warn' : dot}"></span>${headline}</strong>
-     <span><b>${online} / ${ids.length}</b> machines online</span>
-     <span><b>${up} / ${monitored.length}</b> services up${down ? ` · <b>${down}</b> down` : ''}</span>
-     <span class="sub" title="Machine checks refresh every 10 seconds">${state.lastSuccess ? '↻ Updated ' + new Date(state.lastSuccess).toLocaleTimeString() : 'Waiting for data'}</span>
+    `<div><h1>Fleet overview</h1><span>${online} / ${ids.length} machines online · ${up} / ${monitored.length} services up</span></div>
+     <strong class="${dot}"><span class="dot ${dot}"></span>${headline}</strong>
+     <span class="sub">${state.lastSuccess ? 'Updated ' + time(state.lastSuccess / 1000) : 'Waiting for data'}${history}</span>
      ${warnings.length ? `<span class="notice">${esc(warnings.join('  •  '))}</span>` : ''}`;
 }
 
@@ -579,7 +591,7 @@ async function poll(id) {
     const { cpu, memory } = state.nodes[id];
     const time = state.lastSuccess;
     const recent = (samples.get(id) || []).filter(point => time - point.time <= 300000);
-    recent.push({ time, cpu: cpu.percent, memory: memory.percent });
+    recent.push({ time, cpu: cpu.percent, memory: memory.percent, io: state.nodes[id].io_stall });
     samples.set(id, recent);
   } catch (e) {
     state.fails[id] = (state.fails[id] || 0) + 1;
