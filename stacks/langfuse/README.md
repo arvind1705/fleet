@@ -29,7 +29,7 @@ in the Langfuse UI. Set `LANGFUSE_HOST` (or the client's `LANGFUSE_BASE_URL`),
 configuration.
 
 Verify that a test trace appears in Fleet Traces and that an attachment can
-be uploaded and retrieved. The six containers have just under 6 GiB of combined
+be uploaded and retrieved. The six containers have about 6 GiB of combined
 memory limits. ClickHouse limits query and merge parallelism on devbox,
 uses vertical merges (one column at a time) and
 disables high-volume diagnostic logging while retaining query, part and error
@@ -50,3 +50,5 @@ changes with `bin/fleet stacks devbox up langfuse` after syncing.
 
 See the [Langfuse Compose guide](https://langfuse.com/self-hosting/deployment/docker-compose)
 for details on the runtime dependencies.
+
+MinIO has 512 MiB to reduce page-cache churn. Dependency checks run every 20 seconds (30 for MinIO), with five-second startup checks. Keep the ClickHouse limit and merge settings when adjusting media capacity.

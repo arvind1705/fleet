@@ -13,7 +13,9 @@ sudo systemsetup -getremotelogin | grep -q On || sudo systemsetup -f -setremotel
 sudo launchctl kickstart -k system/com.openssh.sshd 2>/dev/null || true
 
 echo "==> Power: restart after power loss, never sleep (display may)"
-sudo pmset -a autorestart 1 sleep 0 womp 1
+sudo pmset -c autorestart 1 sleep 0 womp 1
+# Keep serving until macOS reaches the configured UPS shutdown thresholds.
+sudo pmset -u sleep 0
 
 echo "==> T3 Code at login"
 mkdir -p "$HOME/Library/LaunchAgents"
