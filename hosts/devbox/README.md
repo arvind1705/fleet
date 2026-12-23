@@ -12,7 +12,7 @@ Headless Ubuntu box (2 cores / 4 threads, 8 GB, 1 TB HDD) on wired Ethernet (`en
 | Monitoring | [`stack@monitoring`](../../stacks/monitoring/README.md) (Gatus at `status.home.arpa`, Discord alerts; config in `/etc/fleet/gatus/`) |
 | Network and security | `tailscaled`, `ssh` (key-only), `media-lan-filter` (iptables `MEDIA-LAN` in `DOCKER-USER`; `netfilter-persistent` is disabled so no stale snapshot is restored), `avahi-daemon`, `wifi-powersave-off` |
 | System | `docker`, `zswap-enable`, `unattended-upgrades`, `devbox-display-off.timer` (panel off 10 minutes after boot), plus Ubuntu defaults |
-| Rex | Personal server for `aravind`: `systemctl --user` `rex.socket` (socket-activated, lingering on), enabled at boot (`systemctl --user enable rex.service`). Local sockets only; clients connect with `ssh://devbox` (see `rex/README.md`). The packaged system `rex.service` and `rex-login-server.service` (account `rex`) are disabled; nothing used them. |
+| Rex | Personal server for `aravind`: `systemctl --user` `rex.socket` (socket-activated, lingering on), enabled at boot (`systemctl --user enable rex.service`). Local sockets only; clients connect with `ssh://devbox` (see [Rex](../../docs/rex.md)). The packaged system `rex.service` and `rex-login-server.service` (account `rex`) are disabled; nothing used them. |
 
 ## Layout on the host
 
@@ -24,26 +24,34 @@ Headless Ubuntu box (2 cores / 4 threads, 8 GB, 1 TB HDD) on wired Ethernet (`en
 
 ## Setup from scratch
 
-Ubuntu Server (26.04 LTS), installed with user `aravind` and OpenSSH. Everything below is idempotent; run it in order.
+Ubuntu Server (26.04 LTS), installed with user `aravind` and OpenSSH. Use a console or alternate recovery path when applying network and SSH settings.
 
-1. **Network (console, manual):** configure Wi-Fi in `/etc/netplan/00-installer-config.yaml` (`wifis: wlp3s0: access-points: <SSID>: password: …`, `dhcp4: true`); the password stays on the machine. Fleet setup installs `/etc/netplan/90-fleet-ethernet.yaml` to enable DHCP on wired `enp2s0`, then applies Netplan. Reserve `192.168.0.128` for the wired adapter in the router (see [Network](../../README.md#network)). Wi-Fi is currently soft-blocked on devbox.
+1. **Network (console, manual):** configure Wi-Fi in `/etc/netplan/00-installer-config.yaml` (`wifis: wlp3s0: access-points: <SSID>: password: …`, `dhcp4: true`); the password stays on the machine. Fleet setup installs `/etc/netplan/90-fleet-ethernet.yaml` to enable DHCP on wired `enp2s0`, then applies Netplan. Reserve `192.168.0.128` for the wired adapter in the router (see [Network](../../docs/network.md)). Wi-Fi is currently soft-blocked on devbox.
 2. **SSH key:** add the workstation's public key to `~/.ssh/authorized_keys` (the next step makes SSH key-only).
 3. **Packages:**
    ```bash
-   sudo apt install -y docker.io docker-compose-v2 avahi-daemon dnsmasq-base iw jq python3 iptables-persistent
+   sudo apt install -y rsync curl openssl docker.io docker-compose-v2 avahi-daemon dnsmasq-base iw jq python3 iptables-persistent
    sudo usermod -aG docker "$USER"            # log out and back in
    # Caddy from its stable apt repo: https://caddyserver.com/docs/install#debian-ubuntu-raspbian
    ```
    Keep `netfilter-persistent` disabled (`sudo systemctl disable netfilter-persistent`); `media-lan-filter` builds the rules at boot.
 4. **Tailscale:** `curl -fsSL https://tailscale.com/install.sh | sh` (adds Tailscale's apt repo), `sudo tailscale up`, `sudo tailscale set --auto-update`. In the admin console name the machine `dev-linux`, disable key expiry, and add the `home.arpa` split-DNS nameserver (its tailnet IP, see the main README). If the tailnet IP changes, update `tailscale_ip` in `inventory.json`.
-5. **Repos:** copy or clone this repo to `~/dev/fleet` and the dotfiles to `~/dev/dotfiles` (`./install.sh --dotfiles`).
+5. **Repos:** run `bin/fleet sync devbox` on the Air to create the runtime copy at `~/dev/fleet`. Install the dotfiles to `~/dev/dotfiles` (`./install.sh --dotfiles`).
 6. **System baseline:** `hosts/devbox/system/setup-system.sh` (headless logind, key-only SSH, Wi-Fi powersave off, wired Ethernet DHCP, unattended upgrades, media LAN filter, sysctl, network-online wait, zswap, display-off timer, passwordless sudo).
-7. **Stacks:** `stacks/setup-stacks.sh` (data dirs, private `.env` files, `stack@<name>` units). Restore `~/data/media` from backup if you have one.
-8. **Rex:** install the `rex` package (its apt source is `/etc/apt/sources.list.d/rex.sources`), then `systemctl --user enable --now rex.socket rex.service` and `loginctl enable-linger "$USER"` (see `rex/README.md`).
-9. **Fleet:** from the workstation, `bin/fleet apply devbox` (edge, agent, tailnet serve routes), then `bin/fleet status` and `bin/fleet check`.
+7. **Stacks:** restore private settings, volumes and media first. Run `stacks/setup-stacks.sh` on devbox to initialize missing media and Langfuse environments and enable stack units. Follow [media setup](../../stacks/media-server/README.md#first-installation) and [Langfuse setup](../../stacks/langfuse/README.md#first-install-on-devbox). Prepare the optional [Discord webhook](../../stacks/monitoring/README.md#discord-alert-channel) privately.
+8. **Rex:** install the `rex` package (its apt source is `/etc/apt/sources.list.d/rex.sources`), then `systemctl --user enable --now rex.socket rex.service` and `loginctl enable-linger "$USER"` (see [Rex](../../docs/rex.md)).
+9. **Fleet:** run `bin/fleet apply devbox` on the Air to install the portal, generated Gatus configuration, agent, Serve routes and playback helper. Start `sudo systemctl start stack@monitoring` on devbox. Verify `systemctl is-active stack@media-server fleet-playback stack@langfuse stack@monitoring`. Run `bin/fleet status` and `bin/fleet check` on the Air.
 10. **Convenience:** `~/infra/Makefile` wraps `stacks/stacks.sh` (`up`, `down`, `restart`, `status`, `health`, `logs`, each calling `~/dev/fleet/stacks/stacks.sh <target> $(STACK)`).
 
 Outside the fleet: a personal `systemctl --user` `opencode.service` (`opencode serve --service`) runs here for coding tools; recreate it from OpenCode's own docs if needed. `cloudflared` is installed from its apt repo but unused.
+
+## Storage and headless checks
+
+The [baseline installer](system/setup-system.sh) configures logind, display timer, networking, sysctl and zswap. Verify that the logind drop-in directory exists before installation. Confirm lid and idle handling with `systemd-analyze cat-config systemd/logind.conf`. Check `sysctl vm.swappiness vm.vfs_cache_pressure` for 10 and 50. The [zswap unit](system/zswap/zswap-enable.service) enables compression. The running kernel reported LZO.
+
+The current root filesystem uses `noatime`. Docker uses JSON logs with 10 MB rotation and three files on Jellyfin. The [daemon template](system/docker/daemon.json) and mount option are separate from the installer. Review existing settings before restoring them. Check with `findmnt -no OPTIONS /` and `docker inspect -f '{{.HostConfig.LogConfig.Type}} {{index .HostConfig.LogConfig.Config "max-size"}} {{index .HostConfig.LogConfig.Config "max-file"}}' jellyfin`.
+
+The [apply hook](apply.sh) installs [fleet-playback](fleet-playback.service). Its lifecycle follows the media systemd unit. See [playback priority](../../stacks/media-server/README.md#playback-priority) for queue behavior and recovery.
 
 ## Notes
 

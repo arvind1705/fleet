@@ -7,7 +7,7 @@ Remote Rex connections use SSH, which [Rex's remote access guide](https://www.su
 | devbox | `ssh://devbox` | the `devbox` SSH alias |
 | Mac mini | `ssh://macmini` | the `macmini` SSH alias |
 
-The aliases come from `../hosts/ssh_config.example` (LAN, falling back to Tailscale). The MacBook Air is a client only: Remote Login is off, so other machines cannot connect to its Rex server.
+The aliases come from [the SSH alias template](../hosts/ssh_config.example) (LAN, falling back to Tailscale). The MacBook Air is a client only: Remote Login is off, so other machines cannot connect to its Rex server.
 
 ## Connecting
 

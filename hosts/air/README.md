@@ -1,6 +1,6 @@
 # MacBook Air (workstation)
 
-The workstation: it holds the source-of-truth checkout of this repo and runs `bin/fleet`. It is a client only (Remote Login off, no Rex server reachable from other machines), it is not a fleet node in `inventory.json`, and it moves between networks. On the tailnet it is `mac-air` (`100.125.100.71`); on the home Wi-Fi see [Network](../../README.md#network).
+The workstation: it holds the source-of-truth checkout of this repo and runs `bin/fleet`. It is a client only (Remote Login off, no Rex server reachable from other machines), it is not a fleet node in `inventory.json`, and it moves between networks. On the tailnet it is `mac-air` (`100.125.100.71`); on the home Wi-Fi see [Network](../../docs/network.md).
 
 ## Tailscale
 

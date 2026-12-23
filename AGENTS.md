@@ -1,9 +1,24 @@
-# Fleet repo instructions
+# Working on Fleet
 
-- The MacBook Air checkout is the source of truth. `~/dev/fleet` on the mini is a Git clone (deploys pull from GitHub, so push first); on devbox it is a runtime copy without Git metadata. Deploy with `bin/fleet sync|apply <node>`, never by editing on the hosts.
-- `inventory.json` drives placement, names, health checks and edge config. Change it rather than hand-editing generated files (`/etc/caddy/Caddyfile`, `/etc/fleet/*`, `/srv/fleet-portal/inventory.json`).
-- Never sync, print or commit private files: `stacks/*/.env`, `*.env`, service data under `~/data`. The repository is public.
-- devbox is weak (2 cores, 8 GB, HDD): keep heavy or dev workloads on the mini.
-- Run `bash scripts/validate.sh` before committing. Check the portal (`http://devbox.local`) or `bin/fleet status` after deploying.
-- Sudo on the mini needs the user's password; devbox has passwordless sudo for `aravind`. Tailscale settings on devbox need `sudo tailscale ...`.
-- Host-specific facts (boot units, paths, quirks) are in `hosts/<node>/README.md`; adding a machine follows `docs/onboarding.md`. Keep them current when you change a host.
+Start with the [service directory](README.md), [operations guide](docs/operations.md) and the affected host or stack README. Work from the MacBook Air checkout at `~/dev/fleet`. Check `git status -sb` and preserve unrelated edits. The public repository is the source of truth for desired configuration.
+
+## Choose the source
+
+- Edit [inventory.json](inventory.json) for node placement, service names, routes, health paths, controls and monitoring limits. Run `python3 scripts/docs.py --write` when inventory changes. The marked README table is generated.
+- Edit [edge/render.py](edge/render.py) for generation rules. Avoid editing generated Caddy, DNS, mDNS, Gatus and portal inventory files on the hosts.
+- Keep platform behavior under [hosts](hosts), telemetry under [agent](agent), static UI under [portal](portal) and service definitions under [stacks](stacks). Update the relevant runbook alongside each behavior change. Use [onboarding](docs/onboarding.md) for new nodes.
+- Keep systemd paths, launchd paths, Compose project names, volume names and media library mounts stable. If a move is necessary, check deploy scripts, consumers, existing host files and rollback first. Runtime sync leaves old files in place.
+- Never print, sync or commit private files, tokens, webhook URLs, credentials, media, service databases, app settings or `~/data`. Keep real `.env` files host-local. Use sanitized examples for validation. Avoid raw environment dumps, full Docker inspect output and private logs.
+
+## Test and release
+
+1. Run `bash scripts/validate.sh` and `git diff --check` before committing. Review staged changes. Validation checks local links, the service directory, inventory, metrics and queue tests, syntax, rendering and available optional tools. Check for skipped tools.
+2. Deploy committed changes through [bin/fleet](bin/fleet) from the Air. The mini fast-forwards only to the exact published `origin/main` commit. Devbox receives an archive of the local commit with assigned stacks only. Keep fixes in Git. Avoid ad hoc host edits.
+3. Use the [deployment matrix](docs/operations.md#deploy). A sync only transfers files. Apply restarts agents and reapplies host roles. Compose changes need a separate stack update. Documentation changes alone need no service restart.
+4. After deployment verify revisions, `bin/fleet status`, `bin/fleet check` and the affected behavior. For portal work check the live layout, polling, freshness, focus and mobile behavior. Record any unverified items.
+
+## Headless machines
+
+- [Devbox](hosts/devbox/README.md) has two cores, 8 GB and one HDD. Keep development on the mini. Prefer cached counters and bounded sampling. Check ongoing playback and downloads before restarting media. Use `sudo tailscale` on devbox. Its operator has passwordless sudo.
+- [Mini](hosts/mini/README.md) depends on Wi-Fi and a logged-in launchd session for the agent and watchdogs. Keep remote access intact. Preserve AC and UPS settings and shutdown thresholds. Sudo needs the user's password.
+- Compare like-for-like [metrics](docs/telemetry.md) before tuning. Record dated evidence and limitations in [reports](docs/README.md#reports). Keep transient readings out of desired configuration.

@@ -1,42 +1,38 @@
-# Configuration in Git
+# Git and private state
 
-The fleet's configuration backup is Git. Two repositories are tracked:
+Fleet holds the desired host, service, monitoring and network configuration. [Dotfiles](https://github.com/arvind1705/dotfiles) owns personal shell and editor setup. Keep one owner for each setting.
 
-| Repo | Where | Remote |
-|---|---|---|
-| **fleet** | `~/dev/fleet` on the Air, devbox and mini | `github.com/arvind1705/fleet` |
-| **dotfiles** | `~/dev/dotfiles` on the Air and mini; runtime copy on devbox | `github.com/arvind1705/dotfiles` |
+| Location | Fleet copy | Update path |
+| --- | --- | --- |
+| Air | Authoring checkout at `~/dev/fleet` | Validate, commit and publish to GitHub main |
+| Mini | Public HTTPS clone at `~/dev/fleet` | Fleet verifies the published commit and fast-forwards clean main |
+| Devbox | Runtime directory at `~/dev/fleet` | Fleet copies a committed archive and records `.deployed-revision` |
 
-There is no separate backup job, Time Machine destination, or copy of media, T3 Code data, Langfuse/Docker volumes, or app credentials. Host-local secrets stay on the hosts and are not committed: `stacks/*/.env`, `~/.zsh/secrets.zsh`, the Kapitsa plist/API key, EasyCLIProxyAPI credentials, Wi-Fi passwords and SSH private keys.
+Use the [operations guide](operations.md) for Fleet. On devbox, the deployment archive includes only assigned Compose stack directories plus common tooling. A file left on disk after a rename is not evidence that it remains managed.
 
-## Keeping machines in sync
+## Recovery boundaries
 
-The Air is the source of truth. Commit and push there, then update the hosts.
+- **Git** contains templates, scripts, inventory, application definitions and public runbooks. Keep example environments sanitized.
+- **Host-local state** includes real environment files, credentials, SSH keys, Discord hooks, the private Kapitsa plist, app sign-ins, media and application data. Keep them out of Git and transcripts. No automated data backup is defined by Fleet.
+- **External state** includes DHCP reservations, Tailscale admin settings and account access. Record the procedure in [network notes](network.md). Store actual secrets outside the repository.
 
-**Fleet**
+Before a rebuild, verify a recoverable copy of every required volume, database and matching credential set. A fresh service initialization can create a different identity even when it uses the same URL.
 
-```sh
-bin/fleet sync <node>      # update the checkout only
-bin/fleet apply <node>     # update and apply the node's roles
-```
+## Dotfiles updates
 
-**Dotfiles on the mini**
-
-The mini's clone cannot authenticate to GitHub from a non-interactive SSH session. Push the Air's branch to the mini's remote-tracking ref, then reset the mini after checking it is clean:
+The Air and mini use Git checkouts. Devbox uses a separate runtime copy. Use the dotfiles repository's install procedure. For the mini, if a noninteractive session lacks GitHub keychain access, verify a clean checkout and transfer a fast-forward from the Air.
 
 ```sh
 git -C ~/dev/dotfiles push ssh://macmini/Users/aravind-mac-mini/dev/dotfiles main:refs/remotes/origin/main
-ssh macmini 'cd ~/dev/dotfiles && git status --short && git reset --hard origin/main'
+ssh macmini 'cd ~/dev/dotfiles && test -z "$(git status --porcelain)" && git switch main && git merge --ff-only origin/main'
 ```
 
-**Dotfiles on devbox**
-
-`~/dev/dotfiles` is a runtime copy with `.deployed-revision`, not a Git checkout. Refresh it from the Air at the current `origin/main` commit:
+For the devbox copy, verify that the dotfiles commit is published and contains only intended files. Transfer the committed tree without deleting host-only files.
 
 ```sh
-cd ~/dev/dotfiles
-git archive --format=tar HEAD | ssh devbox 'rm -rf ~/dev/dotfiles && mkdir -p ~/dev/dotfiles && tar -xf - -C ~/dev/dotfiles'
-git rev-parse HEAD | ssh devbox 'cat > ~/dev/dotfiles/.deployed-revision'
+set -o pipefail
+git -C ~/dev/dotfiles archive HEAD | ssh devbox 'mkdir -p ~/dev/dotfiles && tar -xf - -C ~/dev/dotfiles' &&
+  git -C ~/dev/dotfiles rev-parse HEAD | ssh devbox 'cat > ~/dev/dotfiles/.deployed-revision'
 ```
 
-After updating, run `~/dev/dotfiles/install.sh --dotfiles` on the host if the shell/editor config changed.
+Run `~/dev/dotfiles/install.sh --dotfiles` on the target if the shell or editor configuration changed.

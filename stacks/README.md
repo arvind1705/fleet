@@ -1,37 +1,22 @@
-# Stacks
+# Compose stacks
 
-Docker Compose stacks. `inventory.json` decides which node runs which stack (`nodes.<node>.stacks`):
+[Inventory](../inventory.json) assigns stacks to nodes. All three managed stacks run on devbox. The mini’s independent OrbStack workloads are outside this list.
 
-| Stack | Runs on | Notes |
+| Guide | Unit | Persistent state |
 | --- | --- | --- |
-| `media-server` | devbox (boot, systemd `stack@media-server`) | Jellyfin + qBittorrent, media on devbox's HDD (`~/data/media`) |
-| [`langfuse`](langfuse/README.md) | devbox (boot, systemd `stack@langfuse`) | Shared LLM tracing with its own datastores and tailnet HTTPS endpoint |
-| [`monitoring`](monitoring/README.md) | devbox (boot, systemd `stack@monitoring`) | Gatus health checks for every service and node, Discord alerts |
+| [Media](media-server/README.md) | `stack@media-server` and `fleet-playback` | Media root, app configuration and library |
+| [Langfuse](langfuse/README.md) | `stack@langfuse` | Named volumes for databases, queue and objects |
+| [Monitoring](monitoring/README.md) | `stack@monitoring` | Gatus history volume and optional local webhook |
 
-```bash
-stacks/stacks.sh status            # containers on this machine
-stacks/stacks.sh up                # start this node's stacks from inventory.json
-stacks/stacks.sh up media-server   # one stack
-stacks/stacks.sh health            # service health as seen by the local fleet agent
-bin/fleet stacks devbox status     # the same, from the workstation
-```
+## Bootstrap
 
-On Linux, `setup-stacks.sh` provisions private `.env` files (never overwriting existing ones), installs `systemd/stack@.service`, and enables `stack@<name>` at boot for exactly the stacks assigned to the node. On macOS, OrbStack starts at login and containers come back through their restart policy.
+Run [setup-stacks.sh](setup-stacks.sh) on devbox after the initial sync. It creates media directories and missing media credentials, initializes Langfuse settings when assigned, installs the [systemd template](systemd/stack@.service) and enables assigned units for boot. Enabling a unit does not immediately start it. Configure the optional monitoring webhook separately. The generated Gatus configuration must exist before starting monitoring.
 
-Private files stay on each node and are never synced or committed: `*/.env`. Rotate credentials in place; do not delete env files to regenerate them.
+Restore existing environments and private state first. Never regenerate credentials to repair a running database. The template assumes the devbox account and directory layout. Review both before onboarding another Linux host.
 
-## Tuning notes
+## Operations
 
-Limits were budgeted for devbox (2 cores / 4 threads, 8 GB RAM, HDD).
-
-### Media Server (`stacks/media-server/compose.yaml`)
-- **Transcode Cache & Throttling**: Mounted `${MEDIA_ROOT}/cache:/cache` on disk with transcode throttling (`EnableThrottling: true`) and segment deletion enabled. Throttling ensures Jellyfin only transcodes 180s ahead during playback, eliminating HDD write thrashing without the fatal out-of-space errors that occur when bounding remuxes of full-length movies to a small tmpfs RAM disk.
-- **Dual Path Mounts**: Both `${MEDIA_ROOT}/library` (`/home/aravind/data/media/library`) and `/home/aravind/entertainment/library` are mounted inside the container to maintain full backwards and forwards compatibility with Jellyfin's SQLite database index.
-- **Hardware Transcoding**: Passed `/dev/dri` device and `render`/`video` groups for Intel Quick Sync Video (QSV) hardware-accelerated video transcode and remuxing.
-- **qBittorrent WebUI Port**: Bound to port `8081` matching host and container to satisfy qBittorrent 5.x CSRF/Host-header validation.
-
-### devbox kernel and Docker tuning
-- **Kernel Swap & Cache (`/etc/sysctl.d/99-devbox.conf`)**: `vm.swappiness = 10` (prevents premature memory eviction to disk) and `vm.vfs_cache_pressure = 50` (retains directory/inode cache longer in RAM).
-- **zswap Compressed Swap Cache**: Enabled via `zswap-enable.service` with LZO compression to intercept swapped pages and compress them in RAM.
-- **Filesystem `noatime`**: Root ext4 partition mounted with `noatime` to eliminate metadata write wear on disk reads.
-- **Docker Log Rotation (`/etc/docker/daemon.json`)**: Configured with `max-size: 10m` and `max-file: 3` to prevent unbounded log accumulation on disk.
+- From the Air run `bin/fleet stacks devbox status` or `bin/fleet stacks devbox health`. The latter queries the node agent. Use [route checks](../docs/operations.md#check-the-running-fleet) for a client perspective.
+- The [stack CLI](stacks.sh) wraps Docker Compose. `up` reconciles a changed definition. `restart` restarts existing containers. `down` interrupts the stack. Name the target explicitly because the default can affect every assigned stack.
+- Use systemd or portal controls for media lifecycle changes. Compose actions alone can leave systemd state and the helper out of sync.
+- Treat CPU and memory limits as ceilings. Budget for the shared HDD, filesystem cache and concurrent activity. See the [measurements](../docs/reports/2026-12-23.md) before changing limits.

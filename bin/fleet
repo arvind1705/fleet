@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Fleet control from the workstation. Nodes and their SSH aliases come from inventory.json.
 #
-#   fleet sync  <node|all>    update the node: git pull if its fleet_dir is a clone, else copy (no deletes, no secrets)
-#   fleet apply <node|all>    sync, then apply roles: edge, agent, tailnet exposure
+#   fleet sync  <node|all>    update the node: verify origin/main and fast-forward a clone, else copy (no deletes, no secrets)
+#   fleet apply <node|all>    sync, then apply roles: edge, agent, tailnet exposure, host hook
 #   fleet stacks <node> <args>  run stacks/stacks.sh on a node (e.g. fleet stacks devbox status)
 #   fleet status              machines, containers and service health via the portal API
 #   fleet check               verify HTTP routes from the workstation

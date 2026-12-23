@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Apply the edge role on this Linux host: portal, Caddy, tailnet DNS, LAN mDNS.
-# Idempotent. Run from the deployed fleet directory (bin/fleet apply edge does this).
+# Idempotent. Run from the deployed fleet directory (bin/fleet apply devbox does this).
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

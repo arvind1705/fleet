@@ -12,7 +12,7 @@ usage() {
 Usage: $0 <up|down|restart|status|health|logs> [stack|node|all]
 
   Default target "node" = the stacks inventory.json assigns to $NODE: $(python3 "$INV" stacks | xargs)
-  On Linux, stacks with an enabled stack@<name> unit are started through systemd.
+  Commands invoke Compose directly. Use systemd or portal controls for the media stack lifecycle.
 
 Available stacks: $(cd "$STACKS_DIR" && ls -d */ | tr -d / | grep -v systemd | xargs)
 USAGE

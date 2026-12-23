@@ -19,7 +19,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 if [[ ! -f .env ]]; then
-  echo "ERROR: .env missing -- run ./setup.sh first." >&2
+  echo "ERROR: .env missing -- run stacks/setup-stacks.sh from the fleet root first." >&2
   exit 1
 fi
 set -a; . ./.env; set +a
