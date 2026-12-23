@@ -50,16 +50,30 @@ h2 span { font-size: 13px; font-weight: 400; color: var(--faint); margin-left: 6
 .bar > i { display: block; height: 100%; background: var(--accent); border-radius: 2px; transition: width .4s ease; }
 .bar > i.hot { background: var(--warn); opacity: 1; }
 .bar > i.crit { background: var(--down); opacity: 1; }
-/* Segmented memory bar: in use | cache | (free shows the track). */
-.bar.seg { display: flex; gap: 2px; }
-.sw-used.hot { background: var(--warn); }
-.sw-used.crit { background: var(--down); }
-.bar.seg > i.seg-cache { background: var(--faint); opacity: .6; }
-.seg-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
-.seg-legend .sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
-.sw-used { background: var(--accent); }
-.sw-cache { background: var(--faint); opacity: .6; }
-.sw-free { background: var(--track); border: 1px solid var(--border); }
+.meter-note { font-size: 12px; color: var(--faint); margin-top: 5px; }
+.meter-top > span:first-child { display: flex; align-items: center; gap: 6px; }
+.meter-top > span:first-child small { color: var(--faint); font-size: 11px; }
+.workloads { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
+.work { padding: 15px 18px; min-width: 0; }
+.work + .work { border-left: 1px solid var(--border); }
+.work-title, .work-data { display: flex; align-items: center; gap: 8px; }
+.work-title { font-weight: 600; }
+.work-title small { margin-left: auto; color: var(--muted); font-size: 12px; font-weight: 400; }
+.work-data { margin-top: 10px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.work-data b { font-size: 14px; color: var(--text); font-weight: 550; }
+.work-data span + span { margin-left: auto; }
+.work-data span { white-space: nowrap; }
+.work-title small, .work-data { text-align: right; }
+.work-title .svc-icon { width: 21px; height: 21px; }
+.notice { color: var(--warn); font-size: 13px; flex-basis: 100%; }
+.bar > i.power { background: var(--muted); }
+.node-head .dot + .svc-icon { flex-shrink: 0; }
+@media (max-width: 900px) {
+  .workloads { grid-template-columns: 1fr; }
+  .work { padding: 12px 14px; }
+  .work + .work { border-left: 0; border-top: 1px solid var(--border); }
+  .work-data { margin-top: 6px; }
+}
 .control { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; font-size: 13px; color: var(--muted); }
 .control .label { display: flex; align-items: center; gap: 8px; }
 button { font: inherit; font-size: 12.5px; padding: 4px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; }
@@ -163,7 +177,8 @@ footer code { font-family: var(--mono); }
   .meter { margin-top: 10px; }
   .meter-top { font-size: 12px; }
   .trend { display: none; }
-  .seg-legend { gap: 3px 8px; font-size: 11px; }
+  .meter-top > span:first-child small { display: none; }
+  h2 span { font-size: 12px; }
   .svc { padding: 10px; column-gap: 8px; grid-template-columns: 10px 24px minmax(0, 1fr) auto; }
   .svc .upt::after { content: "24h"; display: block; color: var(--faint); font-size: 11px; }
   summary { padding: 4px 0; }
@@ -185,8 +200,13 @@ footer code { font-family: var(--mono); }
 
   <div class="summary card" id="summary">Loading…</div>
 
-  <h2>Machines</h2>
+  <h2>Machines <span id="window"></span></h2>
   <section class="nodes" id="nodes"></section>
+
+  <section id="work" hidden>
+    <h2>Workloads <span title="CPU is per logical core. Memory excludes inactive file cache.">Devbox · CPU per core · working memory</span></h2>
+    <div class="card workloads" id="workloads"></div>
+  </section>
 
   <h2>Services</h2>
   <section class="card svcs" id="services"></section>
@@ -209,11 +229,11 @@ const usesLocal = location.hostname.endsWith('.local');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const bytes = (n) => {
   if (n == null) return '–';
-  const u = ['B', 'KB', 'MB', 'GB', 'TB']; let i = 0;
+  const u = ['B', 'KiB', 'MiB', 'GiB', 'TiB']; let i = 0;
   while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
   return `${n.toFixed(n >= 100 || i === 0 ? 0 : 1)} ${u[i]}`;
 };
-const rate = (n) => `${bytes(n)}/s`;
+const rate = (n) => n == null ? "–" : `${bytes(n)}/s`;
 const uptime = (s) => {
   if (s == null) return '–';
   const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
@@ -241,7 +261,7 @@ const portOf = (target) => { const m = /:(\d+)\/?$/.exec(target || ''); return m
 // Keep only the last five minutes of samples in this page. Break lines across missed polls.
 const samples = new Map();
 function trend(id, metric) {
-  const series = samples.get(id) || [];
+  const series = (samples.get(id) || []).filter(point => Number.isFinite(point[metric]));
   if (series.length < 2 || offline(id)) return '';
   const end = series.at(-1).time;
   const span = Math.max(1, end - series[0].time);
@@ -253,36 +273,32 @@ function trend(id, metric) {
   return `<svg class="trend" viewBox="0 0 56 16" aria-hidden="true"><title>Recent usage · ${Math.round(span / 1000)}s, 0–100%</title><path d="${path}" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>`;
 }
 
-function meter(label, pct, detail, warn = true) {
-  const p = Math.max(0, Math.min(100, pct || 0));
+function meter(label, pct, detail, warn = true, severity = '') {
+  if (!Number.isFinite(pct)) return `<div class="meter"><div class="meter-top"><span>${label}</span><span>Unavailable</span></div><div class="bar"></div></div>`;
+  const p = Math.max(0, Math.min(100, pct));
   return `<div class="meter"><div class="meter-top"><span>${label}</span><span><b>${p.toFixed(0)}%</b>${detail ? ' · ' + detail : ''}</span></div>
-    <div class="bar"><i class="${warn ? level(p) : ''}" style="width:${p}%"></i></div></div>`;
+    <div class="bar"><i class="${warn ? level(p) : severity}" style="width:${p}%"></i></div></div>`;
 }
 
-// Memory as In use | Cache | Free segments, so reclaimable cache is not mistaken for pressure.
-// Colour follows pressure (macOS % free, Linux PSI stall), not the used percentage. Free is a remainder.
+// Linux availability already includes reclaimable cache. macOS reports separate page counters.
 function memoryMeter(id, m, pressure) {
-  const total = m.total || 0;
-  const pctOf = (n) => (total && n != null ? Math.max(0, Math.min(100, (n / total) * 100)) : 0);
-  const usedP = pctOf(m.used);
-  const cacheP = Math.min(pctOf(m.cached), Math.max(0, 100 - usedP));
-  const freeB = Math.max(0, total - (m.used || 0) - (m.cached || 0));
-  let segCls = '', detail = `${bytes(m.used)} of ${bytes(m.total)}`;
-  if (pressure && pressure.kind === 'mac_free') {
-    segCls = pressure.percent <= 15 ? 'crit' : pressure.percent <= 30 ? 'hot' : '';
-  } else if (pressure && pressure.kind === 'linux_psi') {
-    segCls = pressure.percent >= 10 ? 'crit' : pressure.percent >= 2 ? 'hot' : '';
-  }
-  return `<div class="meter"><div class="meter-top"><span>Memory${trend(id, 'memory')}</span><span><b>${usedP.toFixed(0)}%</b> · ${detail}</span></div>
-    <div class="bar seg" title="In use ${bytes(m.used)} · Cache ${bytes(m.cached)} · Free ${bytes(freeB)}"><i class="seg-used ${segCls}" style="width:${usedP}%"></i><i class="seg-cache" style="width:${cacheP}%"></i></div>
-    <div class="seg-legend"><span><span class="sw sw-used ${segCls}"></span>In use ${bytes(m.used)}</span><span><span class="sw sw-cache"></span>Cache ${bytes(m.cached)}</span><span><span class="sw sw-free"></span>Free ${bytes(freeB)}</span></div></div>`;
+  const mac = state.nodes[id].os === 'macos';
+  const label = `Memory${trend(id, 'memory')}`;
+  const usage = mac ? 'estimated' : 'used';
+  const note = mac ? `${bytes(m.cached)} file-backed · ${bytes(m.compressed)} compressed`
+    : `${bytes(m.available)} available · ${bytes(m.cached)} cache`;
+  const severity = !pressure ? '' : mac
+    ? (pressure.percent <= (state.nodes[id].limits?.memory_free_percent ?? 10) ? 'crit' : pressure.percent <= 30 ? 'hot' : '')
+    : (pressure.percent >= 10 ? 'crit' : pressure.percent >= 2 ? 'hot' : '');
+  return meter(label, m.percent, `${bytes(m.used)} / ${bytes(m.total)} ${usage}`, false, severity)
+    + `<div class="meter-note">${m.percent == null ? 'Waiting for valid memory counters' : note}</div>`;
 }
 
 // UPS battery: unlike CPU and memory, a low reading is the bad one.
 function upsMeter(u) {
   const p = Math.max(0, Math.min(100, u.percent || 0));
-  const cls = u.on_battery ? (p <= 20 ? 'crit' : p <= 40 ? 'hot' : '') : '';
-  const detail = [u.on_battery ? 'on battery' : 'on AC',
+  const cls = u.low_battery ? 'crit' : u.on_battery ? 'hot' : 'power';
+  const detail = [u.on_battery == null ? 'source unknown' : u.on_battery ? 'on battery' : 'on AC',
     u.runtime_minutes != null ? `${minutes(u.runtime_minutes)} runtime` : ''].filter(Boolean).join(' · ');
   return `<div class="meter"><div class="meter-top"><span>UPS · ${esc(u.name || 'battery')}</span><span><b>${p.toFixed(0)}%</b> · ${esc(detail)}</span></div>
     <div class="bar"><i class="${cls}" style="width:${p}%"></i></div></div>`;
@@ -328,22 +344,27 @@ function nodeCard(id) {
   }
   const c = d.cpu, m = d.memory, k = d.disk;
   const os = `${d.os === 'macos' ? 'macOS' : 'Linux'} ${esc(d.os_version)}`;
-  const pressure = detailsStale(d) ? null : m.pressure;
-  let body = meter(`CPU · ${c.threads} threads${trend(id, 'cpu')}`, c.percent, '');
+  const pressure = m.pressure;
+  let body = meter(`CPU${trend(id, 'cpu')}<small>${c.threads} threads</small>`, c.percent, '');
   body += memoryMeter(id, m, pressure);
-  body += meter('Disk', k.percent, `${bytes(k.used)} of ${bytes(k.total)}`);
+  body += meter('Disk', k.percent, `${bytes(k.available)} available`, false,
+    k.percent >= (d.limits?.disk_percent ?? 90) ? 'crit' : k.percent >= 75 ? 'hot' : '');
+  if (d.os === 'linux') {
+    body += meter('I/O stalls', d.io_stall, '10s average', false, d.io_stall >= 20 ? 'hot' : '');
+  }
   if (d.ups && d.ups.percent != null) body += upsMeter(d.ups);
 
+  let controls = '';
   for (const stack of meta.controls || []) {
     const st = off || slowStale(d) ? 'unknown' : (d.stacks || {})[stack] || 'unknown';
     const running = st === 'running' || st === 'partial';
     const busy = off || slowStale(d) || state.busy[`${id}/${stack}`] || st === 'starting' || st === 'stopping';
     const dot = st === 'running' ? 'up' : st === 'partial' ? 'warn' : '';
-    body += `<div class="control"><span class="label"><span class="dot ${dot}"></span>${esc(stack)} · ${esc(st)}</span>
+    controls += `<div class="control"><span class="label"><span class="dot ${dot}"></span>${esc(stack)} · ${esc(st)}</span>
       <button ${busy ? 'disabled' : ''} onclick="stackAction('${id}','${stack}','${running ? 'stop' : 'start'}')">${busy ? 'Working…' : running ? 'Stop' : 'Start'}</button></div>`;
   }
 
-  const pressureText = !pressure ? '–' : pressure.kind === 'mac_free' ? `${pressure.percent}% free` : `${pressure.percent.toFixed(2)}% stalled`;
+  const pressureText = !pressure ? '–' : pressure.kind === 'mac_free' ? `${pressure.percent}% headroom` : `${pressure.percent.toFixed(2)}% stalled`;
   const cores = (c.per_cpu || []).map((v) => `<i title="${v}%"><i style="height:${Math.max(2, v)}%"></i></i>`).join('');
   const running = (d.containers || []).filter((x) => x.state === 'running');
   const stopped = (d.containers || []).filter((x) => x.state !== 'running');
@@ -357,16 +378,20 @@ function nodeCard(id) {
     <div class="kv">
       <div><span>Power</span><b>${esc(d.ups.source || '–')}</b></div>
       <div><span>Runtime</span><b>${minutes(d.ups.runtime_minutes)}</b></div>
+      <div><span>Low charge alert</span><b>${d.ups.threshold ?? '–'}%</b></div>
       <div><span>Charging</span><b>${d.ups.charging ? 'yes' : 'no'}</b></div>
       <div><span>Link</span><b>${esc(d.ups.transport || '–')}${d.ups.voltage != null ? ' · ' + d.ups.voltage + ' V' : ''}</b></div>
     </div></div>` : '';
 
-  body += `<details data-key="details"><summary>Details</summary>
+  body += `<details data-key="details"><summary>Details${meta.controls?.length ? " & controls" : ""}</summary>${controls}
     <div class="kv">
       <div title="Runnable tasks over 1, 5 and 15 minutes"><span>Load</span><b>${(c.load || []).map((x) => x.toFixed(2)).join(' ')}</b></div>
       <div><span>${c.temp != null ? 'Temperature' : 'Uptime'}</span><b>${c.temp != null ? c.temp.toFixed(0) + ' °C' : uptime(d.uptime_seconds)}</b></div>
       <div><span>Network in / out</span><b>${rate(d.network.rx_rate)} / ${rate(d.network.tx_rate)}</b></div>
       <div title="macOS: pressure-based free memory. Linux: time tasks stalled on memory over 10 seconds."><span>Memory pressure</span><b>${pressureText}</b></div>
+      <div><span>Free pages</span><b>${bytes(m.free)}</b></div>
+      <div><span>Disk used / total</span><b>${bytes(k.used)} / ${bytes(k.total)}</b></div>
+      <div><span>CPU sample</span><b>${c.interval == null ? '–' : c.interval + ' s'}</b></div>
       <div><span>Swap</span><b>${bytes(m.swap_used)}${m.swap_total ? ' of ' + bytes(m.swap_total) : ''}</b></div>
       <div><span>Cache${m.compressed != null ? ' / compressed' : ''}</span><b>${bytes(m.cached)}${m.compressed != null ? ' / ' + bytes(m.compressed) : ''}</b></div>
     </div>
@@ -374,14 +399,14 @@ function nodeCard(id) {
     ${ups}
     ${tailscaleBlock(id, d)}
     <div class="block"><div class="block-title">Containers · ${running.length} running${stopped.length ? `, ${stopped.length} stopped` : ''}</div>${containers}</div>
-    <div class="block"><div class="block-title">Top processes by CPU</div>${procs ? `<table>${procRows(procs.cpu)}</table>` : '<div class="sub">Checking…</div>'}</div>
-    <div class="block"><div class="block-title">Top processes by memory</div>${procs ? `<table>${procRows(procs.memory)}</table>` : '<div class="sub">Checking…</div>'}</div>
+    <div class="block"><div class="block-title">Top processes by CPU${d.os === 'linux' ? ' · lifetime average' : ''}</div>${procs ? `<table>${procRows(procs.cpu)}</table>` : '<div class="sub">Checking…</div>'}</div>
+    <div class="block"><div class="block-title">Top processes by resident memory</div>${procs ? `<table>${procRows(procs.memory)}</table>` : '<div class="sub">Checking…</div>'}</div>
     <div class="sub" style="margin-top:12px">Sampled ${time(d.timestamp)} · services ${time(d.slow_sampled_at)} · processes ${time(d.details_sampled_at)}</div>
   </details>`;
 
   return `<article class="card node" data-node="${esc(id)}">
     <div class="node-head"><span class="dot ${off ? 'down' : 'up'}"></span>${iconTile(meta.icon, meta.title, { mono: true })}<span class="node-title">${esc(meta.title)}</span><span class="node-role">${esc(meta.role)}</span>
-      <span class="node-up">${off ? 'offline' : 'up ' + uptime(d.uptime_seconds)}</span></div>
+      <span class="node-up">${off ? 'offline · ' + time(d.timestamp) : state.fails[id] ? 'retrying' : 'up ' + uptime(d.uptime_seconds)}</span></div>
     <div class="sub">${esc(d.hostname)} · ${os} · ${esc(meta.tailscale_ip)}</div>
     ${body}</article>`;
 }
@@ -392,7 +417,8 @@ function serviceStatus(s) {
   if (s.monitor === false) return { status: '', label: 'not monitored' };
   if (offline(s.node)) return { status: '', label: 'node offline' };
   if (slowStale(node) || !h) return { status: '', label: 'checking' };
-  if (h.status === 'down' && s.optional) return { status: '', label: 'stopped' };
+  if (h.status === 'stopped') return { status: s.optional ? 'idle' : 'down', label: 'stopped' };
+  if (h.status === 'down' && s.optional) return { status: 'idle', label: 'stopped' };
   return { status: h.status === 'up' ? 'up' : h.status === 'down' ? 'down' : '', label: h.status, ms: h.ms };
 }
 
@@ -402,16 +428,16 @@ function serviceRow(s) {
   const host = s.url ? new URL(s.url).host : s.name_host ? hostFor(s.name_host) : '';
   const link = s.url || (host ? `http://${host}${s.link_path || ''}` : '');
   const check = state.checks[`${state.inv.nodes[s.node].title}/${s.name}`];
-  const upt = check && check.uptime != null ? `${(check.uptime * 100).toFixed(check.uptime === 1 ? 0 : 1)}%` : '–';
+  const upt = check && Date.now() - check.time < 150000 && Number.isFinite(check.uptime) ? `${(check.uptime * 100).toFixed(check.uptime === 1 ? 0 : 1)}%` : '–';
   const icon = iconTile(s.icon, s.name);
   const cells = `<span class="dot ${st.status}" title="${esc(st.label)}"></span>
     ${icon}
-    <span class="svc-name">${esc(s.name)}${link ? ' <i aria-hidden="true">↗</i>' : ''}<span>${esc(s.desc)}</span></span>
+    <span class="svc-name">${esc(s.name)}${link ? ' <i aria-hidden="true">↗</i>' : ''}<span>${st.status !== 'up' ? esc(st.label) + ' · ' : ''}${esc(s.desc)}</span></span>
     <span class="svc-host mono">${esc(host || 'loopback only')}</span>
     <span class="node-tag">${esc(state.inv.nodes[s.node].title)}</span>
     <span class="num lat">${st.ms != null && st.status === 'up' ? st.ms + ' ms' : esc(st.label)}</span>
     <span class="num upt" title="Share of successful checks in the last 24 hours (Gatus)">${upt}</span>`;
-  return link ? `<a class="svc" href="${esc(link)}" target="_blank" rel="noopener">${cells}</a>` : `<div class="svc">${cells}</div>`;
+  return link ? `<a data-id="${esc(s.id)}" class="svc" href="${esc(link)}" target="_blank" rel="noopener">${cells}</a>` : `<div data-id="${esc(s.id)}" class="svc">${cells}</div>`;
 }
 
 // Every machine on the tailnet, as the edge sees it (another fleet node's view if the edge is down).
@@ -441,18 +467,66 @@ function renderTailnet() {
   document.getElementById('tailnet-sub').textContent = `${online} of ${rows.length} online · seen from ${state.inv.nodes[src].title}`;
 }
 
+// Patch retained elements so polling preserves open details, keyboard focus and scroll.
+function patch(parent, html) {
+  const template = document.createElement('template');
+  template.innerHTML = html;
+  function sync(dst, src) {
+    const old = [...dst.childNodes], count = src.childNodes.length;
+    [...src.childNodes].forEach((next, i) => {
+      const cur = old[i];
+      if (!cur) { dst.append(next); return; }
+      if (cur.nodeName !== next.nodeName || cur.dataset?.id !== next.dataset?.id) {
+        cur.replaceWith(next);
+      } else if (next.nodeType === Node.TEXT_NODE) {
+        if (cur.data !== next.data) cur.data = next.data;
+      } else if (cur.nodeType === Node.ELEMENT_NODE) {
+        if (cur.classList.contains('svc-icon') && cur.querySelector('img')?.getAttribute('src') === next.querySelector('img')?.getAttribute('src')) return;
+        for (const a of [...cur.attributes]) {
+          if (!next.hasAttribute(a.name) && !(a.name === 'open' && cur.tagName === 'DETAILS')) cur.removeAttribute(a.name);
+        }
+        for (const a of next.attributes) if (cur.getAttribute(a.name) !== a.value) cur.setAttribute(a.name, a.value);
+        sync(cur, next);
+      }
+    });
+    // Nodes appended or moved above are already attached to dst.
+    old.slice(count).forEach(n => n.remove());
+  }
+  sync(parent, template.content);
+}
+
+function renderWorkloads() {
+  const rows = state.inv.services.filter(s => s.stack && s.stack !== 'monitoring');
+  document.getElementById('work').hidden = !rows.length;
+  patch(document.getElementById('workloads'), rows.map(s => {
+    const d = state.nodes[s.node];
+    const fresh = !offline(s.node) && !slowStale(d);
+    const stats = fresh && d.services[s.id]?.resources;
+    const media = fresh && d.playback;
+    let label = serviceStatus(s).label;
+    if (label === 'up' && media && s.id === 'jellyfin') label = media.mode;
+    if (label === 'up' && media && s.id === 'qbittorrent') label = media.slots === 1 ? '1 slot' : '2 slots';
+    if (label === 'up' && s.id === 'langfuse') label = d.containers.filter(c => c.project === s.stack && c.state === 'running').length + ' containers';
+    return `<div class="work"><div class="work-title">${iconTile(s.icon, s.name)}${esc(s.name)}<small>${esc(label)}</small></div>
+      <div class="work-data"><span>CPU <b>${esc(stats?.cpu || '–')}</b></span><span>RAM <b>${bytes(stats?.working)}</b></span></div></div>`;
+  }).join(''));
+}
+
 function render() {
   const inv = state.inv;
   const ids = Object.keys(inv.nodes);
-  const open = new Set([...document.querySelectorAll('#nodes details[open]')].map((el) => el.closest('.node').dataset.node));
-  document.getElementById('nodes').innerHTML = ids.map(nodeCard).join('');
-  document.querySelectorAll('#nodes details').forEach((el) => { el.open = open.has(el.closest('.node').dataset.node); });
+  patch(document.getElementById('nodes'), ids.map(nodeCard).join(''));
+  renderWorkloads();
+  const span = Math.max(0, ...[...samples.values()].map(rows => (rows.at(-1).time - rows[0].time) / 1000));
+  document.getElementById('window').textContent = span ? `Trends · last ${Math.round(span)}s` : '';
 
   const rank = (s) => { const st = serviceStatus(s); return s.monitor === false ? 3 : st.status === 'down' ? 0 : st.status ? 2 : 1; };
   const services = [...inv.services].sort((a, b) => rank(a) - rank(b));
-  document.getElementById('services').innerHTML =
-    `<div class="svc head"><span></span><span></span><span>Service</span><span>Address</span><span class="node-tag">Machine</span><span class="num">Response</span><span class="num">24h</span></div>` +
-    services.map(serviceRow).join('');
+  const focused = document.activeElement.closest('.svc')?.dataset.id;
+  patch(document.getElementById('services'),
+    `<div class="svc head"><span></span><span></span><span>Service</span><span>Address</span><span class="node-tag">Machine</span><span class="num">Upstream</span><span class="num">24h edge</span></div>` +
+    services.map(serviceRow).join(''));
+  if (focused && document.activeElement === document.body) document.querySelector(`[data-id="${CSS.escape(focused)}"]`)?.focus({preventScroll:true});
   renderTailnet();
 
   const online = ids.filter((id) => !offline(id)).length;
@@ -461,17 +535,40 @@ function render() {
   const up = sts.filter((s) => s.status === 'up').length, down = sts.filter((s) => s.status === 'down').length;
   const pending = ids.some(id => !state.nodes[id] && !state.fails[id]);
   const dot = down || (!pending && online < ids.length) ? 'down' : up < monitored.length || pending ? 'warn' : 'up';
-  const headline = dot === 'up' ? 'All systems operational' : dot === 'down' ? 'Needs attention' : 'Checking fleet';
+  const warnings = [];
+  for (const id of ids) {
+    const d = state.nodes[id], name = inv.nodes[id].title;
+    if (!d) continue;
+    const l = d.limits || {};
+    const issue = msg => warnings.push(name + ' · ' + msg);
+    if (offline(id) || state.fails[id]) { issue('Last sample ' + time(d.timestamp)); continue; }
+    if (slowStale(d)) issue('Service checks stale');
+    if (d.disk.percent >= l.disk_percent) issue('Low disk space');
+    if (d.memory.percent == null || !d.memory.pressure) issue('Memory data incomplete');
+    else if (d.memory.percent >= l.memory_percent || (d.os === 'macos' && d.memory.pressure.percent <= l.memory_free_percent)) issue('Memory high');
+    if (d.os === 'linux' && d.memory.swap_percent >= l.swap_percent) issue('High swap usage');
+    if (d.io_stall >= 20) issue('I/O stalls ' + d.io_stall.toFixed(1) + '%');
+    if (d.cpu.load[1] >= d.cpu.threads * l.load_per_thread) issue('High 5m load');
+    if (d.ups?.low_battery) issue('Low UPS charge');
+    if (d.ups?.on_battery) issue('UPS on battery');
+    if (inv.nodes[id].ups && d.ups?.on_battery == null) issue('UPS unavailable');
+  }
+  const headline = dot === 'down' ? 'Needs attention' : dot === 'up' ? 'All services up' : sts.some(s => s.status === 'idle') ? 'Optional service stopped' : 'Checking fleet';
   document.getElementById('summary').innerHTML =
-    `<strong><span class="dot ${dot}"></span>${headline}</strong>
+    `<strong><span class="dot ${warnings.length && dot === 'up' ? 'warn' : dot}"></span>${headline}</strong>
      <span><b>${online} / ${ids.length}</b> machines online</span>
      <span><b>${up} / ${monitored.length}</b> services up${down ? ` · <b>${down}</b> down` : ''}</span>
-     <span class="sub" title="Machine checks refresh every 10 seconds">${state.lastSuccess ? '↻ Updated ' + new Date(state.lastSuccess).toLocaleTimeString() : 'Waiting for data'}</span>`;
+     <span class="sub" title="Machine checks refresh every 10 seconds">${state.lastSuccess ? '↻ Updated ' + new Date(state.lastSuccess).toLocaleTimeString() : 'Waiting for data'}</span>
+     ${warnings.length ? `<span class="notice">${esc(warnings.join('  •  '))}</span>` : ''}`;
 }
 
+const busy = new Set();
 async function poll(id) {
+  if (document.hidden || busy.has(id)) return;
+  busy.add(id);
+  const details = document.querySelector(`[data-node="${CSS.escape(id)}"] details[open]`);
   try {
-    const r = await fetch(`/api/nodes/${id}/system`, { cache: 'no-store', signal: AbortSignal.timeout(6000) });
+    const r = await fetch(`/api/nodes/${id}/system${details ? '?details=1' : ''}`, { cache: 'no-store', signal: AbortSignal.timeout(6000) });
     if (!r.ok) throw new Error(r.status);
     state.nodes[id] = await r.json();
     state.fails[id] = 0;
@@ -479,27 +576,30 @@ async function poll(id) {
     const { cpu, memory } = state.nodes[id];
     const time = state.lastSuccess;
     const recent = (samples.get(id) || []).filter(point => time - point.time <= 300000);
-    recent.push({ time, cpu: cpu.percent, memory: memory.total ? 100 * memory.used / memory.total : 0 });
+    recent.push({ time, cpu: cpu.percent, memory: memory.percent });
     samples.set(id, recent);
   } catch (e) {
     state.fails[id] = (state.fails[id] || 0) + 1;
   }
+  busy.delete(id);
   render();
 }
 
 // 24-hour uptime per service from Gatus, proxied by Caddy under /api/status/.
 async function pollChecks() {
+  if (document.hidden || busy.has('checks')) return;
+  busy.add('checks');
   try {
     const r = await fetch('/api/status/v1/endpoints/statuses?page=1&pageSize=1', { cache: 'no-store', signal: AbortSignal.timeout(6000) });
     if (!r.ok) return;
     const wanted = new Set(state.inv.services.map((s) => `${state.inv.nodes[s.node].title}/${s.name}`));
     const list = (await r.json()).filter((e) => wanted.has(`${e.group}/${e.name}`));
     await Promise.all(list.map(async (e) => {
-      const u = await fetch(`/api/status/v1/endpoints/${encodeURIComponent(e.key)}/uptimes/24h`, { cache: 'no-store' });
-      state.checks[`${e.group}/${e.name}`] = { key: e.key, uptime: u.ok ? parseFloat(await u.text()) : null };
+      const u = await fetch(`/api/status/v1/endpoints/${encodeURIComponent(e.key)}/uptimes/24h`, { cache: 'no-store', signal: AbortSignal.timeout(6000) });
+      state.checks[`${e.group}/${e.name}`] = { key: e.key, time: Date.now(), uptime: u.ok ? parseFloat(await u.text()) : null };
     }));
     render();
-  } catch (e) { /* the status page is optional */ }
+  } catch (e) { /* the status page is optional */ } finally { busy.delete("checks"); }
 }
 
 async function stackAction(node, stack, action) {
@@ -527,10 +627,18 @@ async function main() {
   document.getElementById('agents').innerHTML = 'Agent JSON: ' + Object.keys(state.inv.nodes)
     .map((id) => `<a href="/api/nodes/${id}/system" target="_blank" rel="noopener">${esc(id)}</a>`).join(' · ');
   render();
-  for (const id of Object.keys(state.inv.nodes)) {
+  const refresh = () => Object.keys(state.inv.nodes).forEach(poll);
+  document.getElementById('nodes').addEventListener('toggle', event => {
+    if (!event.target.open) return;
+    const id = event.target.closest('.node').dataset.node;
     poll(id);
-    setInterval(() => poll(id), POLL_MS);
-  }
+    setTimeout(() => poll(id), 3200);
+  }, true);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) { refresh(); if (status) pollChecks(); }
+  });
+  refresh();
+  setInterval(refresh, POLL_MS);
   if (status) { pollChecks(); setInterval(pollChecks, STATUS_POLL_MS); }
 }
 main();

@@ -4,6 +4,7 @@
 Serves JSON on 127.0.0.1:<agent_port> (default 9108):
   GET  /system            CPU, memory, swap, disk, network, UPS, processes,
                           containers and health of this node's services
+  GET  /system?details=1  request a background process and macOS Docker sample
   GET  /stacks/<name>     state of a controllable Compose stack
   POST /stacks/<name>     {"action": "start" | "stop"} (only stacks listed
                           in the node's "controls" in inventory.json)
@@ -15,6 +16,7 @@ import ctypes
 import json
 import os
 import platform
+from pathlib import Path
 import plistlib
 import re
 import shutil
@@ -117,19 +119,26 @@ class Collector:
         self.services = [s for s in inv["services"] if s["node"] == node]
         self.monitored_services = [s for s in self.services if s.get("monitor", True)]
         self.lock = threading.Lock()
+        self.sample_lock = threading.Lock()
+        self.details_requested = threading.Event()
+        self.previous_usage = {}
+        self.mac_total = self.boot = None
         self.mac_cpu = _MacCpu() if IS_MAC else None
         self.prev_ticks = self._ticks()
-        self.prev_net = (time.time(), self._net_bytes())
+        self.tick_time = time.monotonic()
+        self.prev_net = (time.monotonic(), self._net_bytes())
         self.cpu_name = self._cpu_name()
         self.cores, self.threads = self._cores()
         self.cache = None
         self.cache_time = 0.0
         mon = inv.get("monitoring") or {}
         lim = dict(mon.get("defaults") or {}, **(mon.get("nodes") or {}).get(node, {}))
+        self.limits = lim
         self.ups_low_percent = lim.get("ups_percent", 30)
         self.slow = {"services": {}, "containers": None, "stats": {}, "tailscale": None,
-                     "processes": None, "memory_pressure": self._memory_pressure(), "sampled_at": None}
+                     "processes": None, "memory_pressure": None, "sampled_at": None}
         self.transitions = {}
+        threading.Thread(target=self._detail_loop, daemon=True).start()
         threading.Thread(target=self._slow_loop, daemon=True).start()
 
     # --- static facts
@@ -173,15 +182,17 @@ class Collector:
 
     def _cpu(self):
         cur = self._ticks()
-        per = []
-        for (b0, t0), (b1, t1) in zip(self.prev_ticks, cur):
-            dt = t1 - t0
-            per.append(round(100.0 * (b1 - b0) / dt, 1) if dt > 0 else 0.0)
-        self.prev_ticks = cur
-        total = round(sum(per) / len(per), 1) if per else 0.0
+        now = time.monotonic()
+        elapsed = now - self.tick_time
+        prev, self.prev_ticks, self.tick_time = self.prev_ticks, cur, now
+        deltas = [(b - a, t - u) for (a, u), (b, t) in zip(prev, cur)]
+        valid = len(cur) == len(prev) and deltas and all(0 <= b <= t and t > 0 for b, t in deltas)
+        per = [round(100 * b / t, 1) for b, t in deltas] if valid else []
+        total = round(100 * sum(b for b, t in deltas) / sum(t for b, t in deltas), 1) if valid else None
         return {
             "name": self.cpu_name, "physical_cores": self.cores, "threads": self.threads,
             "percent": total, "per_cpu": per, "load": [round(x, 2) for x in os.getloadavg()],
+            "interval": round(elapsed, 2) if valid else None,
             "temp": self._temp(),
         }
 
@@ -208,9 +219,13 @@ class Collector:
 
     def _memory(self):
         if IS_MAC:
-            total = int(run(["sysctl", "-n", "hw.memsize"])[1].strip() or 0)
+            if not self.mac_total:
+                raw = run(["sysctl", "-n", "hw.memsize"])[1].strip()
+                self.mac_total = int(raw) if raw.isdigit() else None
+            total = self.mac_total
             out = run(["vm_stat"])[1]
-            page = int(re.search(r"page size of (\d+)", out).group(1)) if "page size" in out else 16384
+            match = re.search(r"page size of (\d+)", out)
+            page = int(match[1]) if match else None
             v = {}
             for line in out.splitlines()[1:]:
                 if ":" in line:
@@ -219,7 +234,13 @@ class Collector:
                         v[k.strip()] = int(val.strip().rstrip("."))
                     except ValueError:
                         pass
-            # Matches Activity Monitor's "Memory Used": app + wired + compressed.
+            required = {"Anonymous pages", "Pages purgeable", "Pages wired down",
+                        "Pages occupied by compressor", "File-backed pages", "Pages free"}
+            if not total or not page or not required.issubset(v):
+                raise ValueError("incomplete vm_stat")
+            free = v["Pages free"] * page
+            available = None
+            # Estimate app + wired + physical compressor pages.
             app = v.get("Anonymous pages", 0) - v.get("Pages purgeable", 0)
             used = (app + v.get("Pages wired down", 0) + v.get("Pages occupied by compressor", 0)) * page
             cached = v.get("File-backed pages", 0) * page
@@ -228,7 +249,7 @@ class Collector:
 
             def mb(key):
                 m = re.search(key + r" = ([\d.]+)M", swap)
-                return int(float(m.group(1)) * 1024 * 1024) if m else 0
+                return int(float(m.group(1)) * 1024 * 1024) if m else None
             swap_total, swap_used = mb("total"), mb("used")
         else:
             info = {}
@@ -237,48 +258,59 @@ class Collector:
                     k, val = line.split(":", 1)
                     info[k] = int(val.split()[0]) * 1024
             total = info.get("MemTotal", 0)
-            used = total - info.get("MemAvailable", 0)
+            available, free = info["MemAvailable"], info["MemFree"]
+            used = total - available
             cached = info.get("Cached", 0) + info.get("SReclaimable", 0)
             compressed = None
             swap_total = info.get("SwapTotal", 0)
             swap_used = swap_total - info.get("SwapFree", 0)
-        pct = lambda a, b: round(100.0 * a / b, 1) if b else 0.0
+        if not total or not 0 <= used <= total:
+            raise ValueError("invalid memory counters")
+
+        def pct(a, b):
+            if a is None or b is None:
+                return None
+            return round(100.0 * a / b, 1) if b else 0.0
         return {"total": total, "used": used, "percent": pct(used, total),
                 "swap_total": swap_total, "swap_used": swap_used, "swap_percent": pct(swap_used, swap_total),
-                "cached": cached, "compressed": compressed}
+                "cached": cached, "compressed": compressed, "free": free, "available": available}
 
     def _disk(self):
         mount = "/System/Volumes/Data" if IS_MAC else "/"
         try:
             du = shutil.disk_usage(mount)
         except OSError:
-            du = shutil.disk_usage("/")
-        return {"mount": mount, "total": du.total, "used": du.used,
+            mount = "/"
+            du = shutil.disk_usage(mount)
+        return {"mount": mount, "available": du.free, "total": du.total, "used": du.used,
                 "percent": round(100.0 * du.used / du.total, 1) if du.total else 0.0}
 
     def _net_bytes(self):
         rx = tx = 0
+        found = False
         if IS_MAC:
             out = run(["netstat", "-ibn"])[1].splitlines()
             if not out:
-                return 0, 0
+                return None
             head = out[0].split()
             try:
                 ib, ob = head.index("Ibytes"), head.index("Obytes")
             except ValueError:
-                return 0, 0
+                return None
             for line in out[1:]:
                 cols = line.split()
-                if len(cols) < len(head) or "<Link#" not in line:
+                if len(cols) < len(head) - 1 or "<Link#" not in line:
                     continue
                 name = cols[0]
-                if name.startswith(("lo", "utun", "bridge", "awdl", "llw", "anpi", "ap", "gif", "stf")):
+                if not re.fullmatch(r"en[0-9]+", name):
                     continue
                 # Link rows can lack the Address column; count from the right.
                 off = len(cols) - len(head)
                 try:
-                    rx += int(cols[ib + off])
-                    tx += int(cols[ob + off])
+                    received, sent = int(cols[ib + off]), int(cols[ob + off])
+                    rx += received
+                    tx += sent
+                    found = True
                 except (ValueError, IndexError):
                     pass
         else:
@@ -286,26 +318,30 @@ class Collector:
                 for line in f.readlines()[2:]:
                     name, data = line.split(":", 1)
                     name = name.strip()
-                    if name == "lo" or name.startswith(("docker", "veth", "br-", "tailscale")):
+                    if not os.path.exists("/sys/class/net/%s/device" % name):
                         continue
                     cols = data.split()
+                    found = True
                     rx += int(cols[0])
                     tx += int(cols[8])
-        return rx, tx
+        return (rx, tx) if found else None
 
     def _network(self):
-        now, cur = time.time(), self._net_bytes()
+        cur = self._net_bytes()
+        now = time.monotonic()
         t0, prev = self.prev_net
         self.prev_net = (now, cur)
         dt = now - t0
-        if dt <= 0:
-            return {"rx_rate": 0, "tx_rate": 0}
+        if dt <= 0 or not prev or not cur or any(b < a for a, b in zip(prev, cur)):
+            return {"rx_rate": None, "tx_rate": None}
         return {"rx_rate": max(0, int((cur[0] - prev[0]) / dt)), "tx_rate": max(0, int((cur[1] - prev[1]) / dt))}
 
     def _uptime(self):
         if IS_MAC:
-            m = re.search(r"sec = (\d+)", run(["sysctl", "-n", "kern.boottime"])[1])
-            return int(time.time() - int(m.group(1))) if m else None
+            if not self.boot:
+                match = re.search(r"sec = (\d+)", run(["sysctl", "-n", "kern.boottime"])[1])
+                self.boot = int(match[1]) if match else None
+            return int(time.time() - self.boot) if self.boot else None
         with open("/proc/uptime") as f:
             return int(float(f.read().split()[0]))
 
@@ -331,7 +367,8 @@ class Collector:
             "present": True,
             "percent": percent,
             "source": info.get("Power Source State"),
-            "on_battery": (info.get("Power Source State") or "") != "AC Power",
+            "on_battery": {"AC Power": False, "Battery Power": True, "UPS Power": True}.get(info.get("Power Source State")),
+            "threshold": self.ups_low_percent,
             "low_battery": percent is not None and percent <= self.ups_low_percent,
             "charging": bool(info.get("Is Charging")),
             "runtime_minutes": minutes if isinstance(minutes, int) and minutes > 0 else None,
@@ -375,7 +412,7 @@ class Collector:
     # --- slow samples (background)
     def _probe(self, svc):
         url = "http://%s%s" % (svc["upstream"], svc.get("health", "/"))
-        start = time.time()
+        start = time.monotonic()
         code = 0
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "fleet-agent"})
@@ -385,23 +422,23 @@ class Collector:
             code = e.code
         except Exception:
             code = 0
-        ms = int((time.time() - start) * 1000)
+        ms = int((time.monotonic() - start) * 1000)
         up = 200 <= code < 400 or code in (401, 403)
         return svc["id"], {"up": up, "code": code, "ms": ms}
 
     def _containers(self):
-        code, out = run(["docker", "ps", "-a", "--format", "{{json .}}"], timeout=8)
+        fmt = '{{.ID}} {{.Names}} {{.Image}} {{.State}} {{.Label "com.docker.compose.project"}}|{{.Status}}'
+        code, out = run(["docker", "ps", "-a", "--no-trunc", "--format", fmt], timeout=8)
         rows = []
         if code != 0:
             return None
         for line in out.splitlines():
             try:
-                c = json.loads(line)
+                cid, name, image, state, rest = line.split(None, 4)
+                project, status = rest.split("|", 1)
             except ValueError:
                 continue
-            rows.append({"name": c.get("Names"), "image": c.get("Image"), "state": c.get("State"),
-                         "status": c.get("Status"),
-                         "project": (re.search(r"com\.docker\.compose\.project=([^,]+)", c.get("Labels", "")) or [None, None])[1]})
+            rows.append({"name": name, "image": image, "state": state, "status": status, "project": project or None, "_id": cid})
         return rows
 
     def _stats(self):
@@ -482,28 +519,93 @@ class Collector:
                     peers=peers,
                     serve=self._tailscale_serve())
 
+    def _linux_usage(self, containers):
+        # cgroup v2 counters avoid spawning docker stats and sampling every process.
+        now = time.monotonic()
+        stats, current = {}, {}
+        for row in containers or []:
+            cid = row["_id"]
+            if row["state"] != "running" or not re.fullmatch("[0-9a-f]{64}", cid):
+                continue
+            root = Path("/sys/fs/cgroup/system.slice/docker-%s.scope" % cid)
+            try:
+                cpu = int(dict(line.split() for line in (root / "cpu.stat").read_text().splitlines())["usage_usec"])
+                mem = int((root / "memory.current").read_text())
+                inactive = int(dict(line.split() for line in (root / "memory.stat").read_text().splitlines())["inactive_file"])
+            except (OSError, KeyError, ValueError):
+                continue
+            current[cid] = (now, cpu)
+            working = max(0, mem - inactive)
+            prev = self.previous_usage.get(cid)
+            pct = None
+            if prev and 0 < now - prev[0] < 45 and cpu >= prev[1]:
+                pct = round((cpu - prev[1]) / (now - prev[0]) / 10000, 2)
+            stats[row["name"]] = {"cpu": "–" if pct is None else "%.1f%%" % pct,
+                                  "mem": "%.1f MiB" % (working / 2**20),
+                                  "percent": pct, "working": working}
+        self.previous_usage = current
+        return stats
+
+    def _detail_loop(self):
+        while True:
+            self.details_requested.wait()
+            self.details_requested.clear()
+            try:
+                update = {"processes": self._processes()}
+                if IS_MAC:
+                    update["stats"] = self._stats()
+                update["details_sampled_at"] = int(time.time())
+                with self.lock:
+                    self.slow.update(update)
+            except Exception as exc:
+                print("detail sample failed: %s" % exc, file=sys.stderr)
+            self.details_requested.clear()
+            time.sleep(25)
+
+    @staticmethod
+    def _io_pressure():
+        try:
+            line = Path("/proc/pressure/io").read_text().splitlines()[0]
+            return float(re.search(r"some avg10=([\d.]+)", line)[1])
+        except (OSError, IndexError, ValueError, TypeError):
+            return None
+
+    @staticmethod
+    def _playback():
+        try:
+            value = json.loads(Path("/run/fleet-playback/status.json").read_text())
+            if time.time() - value["time"] < 75:
+                return {"mode": value["mode"], "slots": value["slots"]}
+        except (OSError, KeyError, TypeError, ValueError):
+            pass
+        return None
+
     def _slow_loop(self):
         pool = ThreadPoolExecutor(max_workers=6)
         tick = 0
         while True:
+            start = time.monotonic()
             try:
-                services = dict(pool.map(self._probe, self.monitored_services))
+                probes = [pool.submit(self._probe, svc) for svc in self.monitored_services]
                 containers = self._containers()
-                update = {"services": services, "containers": containers, "sampled_at": int(time.time())}
+                update = {"services": dict(f.result() for f in probes), "containers": containers,
+                          "sampled_at": int(time.time())}
+                if not IS_MAC:
+                    update["stats"] = self._linux_usage(containers)
                 if tick % 3 == 0:
-                    update["stats"] = self._stats()
-                    update["processes"] = self._processes()
-                    mp = self._memory_pressure()
-                    if mp is not None:
-                        update["memory_pressure"] = mp
-                    update["details_sampled_at"] = int(time.time())
-                    update["tailscale"] = self._tailscale()
+                    update["memory_pressure"] = self._memory_pressure()
+                    update["pressure_at"] = int(time.time())
+                    update["ups"] = self._ups()
                 with self.lock:
                     self.slow.update(update)
-            except Exception as exc:  # keep the loop alive
+                if tick % 3 == 0:
+                    ts = self._tailscale()
+                    with self.lock:
+                        self.slow.update(tailscale=ts, tailscale_at=int(time.time()))
+            except Exception as exc:
                 print("slow sample failed: %s" % exc, file=sys.stderr)
             tick += 1
-            time.sleep(10)
+            time.sleep(max(1, 10 - (time.monotonic() - start)))
 
     # --- stacks
     def stack_state(self, name):
@@ -543,12 +645,33 @@ class Collector:
         return 202, {"state": self.transitions[name]}
 
     # --- snapshot
-    def snapshot(self):
-        with self.lock:
-            now = time.time()
-            if self.cache and now - self.cache_time < 1.5:
+    def snapshot(self, details=False):
+        if details and time.time() - self.slow.get("details_sampled_at", 0) >= 30:
+            self.details_requested.set()
+        with self.sample_lock:
+            if self.cache and time.monotonic() - self.cache_time < 2:
                 return self.cache
+            self.cache = self._snapshot()
+            self.cache_time = time.monotonic()
+            return self.cache
+
+    def _snapshot(self):
+        now = time.time()
+        with self.lock:
             slow = dict(self.slow)
+        if now - slow.get("pressure_at", 0) > 90:
+            slow.update(memory_pressure=None, ups=None)
+        if now - slow.get("tailscale_at", 0) > 90:
+            slow["tailscale"] = None
+        if now - slow.get("details_sampled_at", 0) > 90:
+            slow["processes"] = None
+            if IS_MAC:
+                slow["stats"] = {}
+        try:
+            memory = self._memory()
+        except (OSError, ValueError, KeyError):
+            memory = dict.fromkeys(("total", "used", "percent", "swap_used", "swap_total",
+                                    "swap_percent", "cached", "compressed", "free", "available"))
         containers = slow.get("containers")
         stats = slow.get("stats") or {}
         by_name = {c["name"]: c for c in (containers or [])}
@@ -565,24 +688,33 @@ class Collector:
                 status = "stopped"
             else:
                 status = "down"
-            res = [stats[n] for n in names if n in stats]
-            services[s["id"]] = dict(probe or {}, status=status, resources=res[0] if res else None)
+            res = [stats[n] for n in running if n in stats]
+            resources = res[0] if len(res) == 1 else None
+            if res and len(res) == len(running) and all("working" in item for item in res):
+                pct = None if any(item["percent"] is None for item in res) else sum(item["percent"] for item in res)
+                resources = {"percent": pct, "working": sum(item["working"] for item in res),
+                             "cpu": "–" if pct is None else "%.1f%%" % pct,
+                             "mem": "%.1f MiB" % (sum(item["working"] for item in res) / 2**20)}
+            services[s["id"]] = dict(probe or {}, status=status, resources=resources)
         snap = {
+            "limits": self.limits,
+            "playback": self._playback() if "media-server" in self.cfg.get("controls", []) else None,
+            "io_stall": None if IS_MAC else self._io_pressure(),
             "node": self.node,
             "hostname": socket.gethostname(),
             "os": "macos" if IS_MAC else "linux",
             "os_version": platform.mac_ver()[0] if IS_MAC else platform.release(),
             "cpu": self._cpu(),
-            "memory": dict(self._memory(), pressure=slow.get("memory_pressure")),
+            "memory": dict(memory, pressure=slow.get("memory_pressure")),
             "disk": self._disk(),
             "network": self._network(),
-            "ups": self._ups(),
+            "ups": slow.get("ups"),
             "uptime_seconds": self._uptime(),
             "top_processes": (slow.get("processes") or {}).get("cpu", []),
             "processes": slow.get("processes"),
             "slow_sampled_at": slow.get("sampled_at"),
             "details_sampled_at": slow.get("details_sampled_at"),
-            "containers": [dict(c, **({"resources": stats[c["name"]]} if c["name"] in stats else {}))
+            "containers": [dict({k: v for k, v in c.items() if k != "_id"}, **({"resources": stats[c["name"]]} if c["name"] in stats else {}))
                            for c in (containers or [])],
             "docker": containers is not None,
             "services": services,
@@ -590,8 +722,6 @@ class Collector:
             "tailscale": slow.get("tailscale"),
             "timestamp": int(now),
         }
-        with self.lock:
-            self.cache, self.cache_time = snap, now
         return snap
 
 
@@ -606,7 +736,14 @@ def make_handler(collector):
             self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
-            self.wfile.write(data)
+            try:
+                self.wfile.write(data)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+
+        def log_request(self, code="-", size="-"):
+            if str(code) != "200":
+                super().log_request(code, size)
 
         def _path(self):
             p = self.path.split("?", 1)[0].rstrip("/")
@@ -615,7 +752,7 @@ def make_handler(collector):
         def do_GET(self):
             p = self._path()
             if p in ("", "/system"):
-                return self._send(200, collector.snapshot())
+                return self._send(200, collector.snapshot(details=self.path.endswith("?details=1")))
             if p == "/health":
                 return self._send(200, {"ok": True, "node": collector.node})
             m = re.match(r"^/stacks/([\w.-]+)$", p)

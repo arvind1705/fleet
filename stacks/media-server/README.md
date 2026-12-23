@@ -332,3 +332,7 @@ match host paths exactly, which keeps paths predictable.
 - **Other services on this box:** devbox is the fleet edge (Caddy on :80,
   tailnet DNS, mDNS, the portal agent on 127.0.0.1:9108). RAM is ~7 GB total,
   so put heavy services on the Mac mini instead.
+
+### Playback priority
+
+On devbox, `fleet-playback.service` follows the media stack. It checks Jellyfin sessions every 30 seconds using the existing local media credentials, allows one active qBittorrent download during playback and two while idle, and verifies those preferences on transitions and every 15 minutes. It does not change speed limits or force-started torrents. Only the mode, queue limit and timestamp are shared with the portal via a private runtime file. To opt out, disable the service and change the queue limit in qBittorrent. A fleet apply re-enables the service. Jellyfin has 2560 MiB of headroom including filesystem cache.

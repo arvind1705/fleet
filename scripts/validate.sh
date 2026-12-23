@@ -46,6 +46,10 @@ if inv.get("monitoring"):
 print("inventory ok")
 PY
 
+python3 agent/test_metrics.py
+if command -v node >/dev/null 2>&1; then
+  sed -n '/^<script>$/,/^<\/script>$/p' portal/index.html | sed '1d;$d' | node --check
+fi
 out="$(mktemp -d)"; trap 'rm -rf "$out"' EXIT
 python3 edge/render.py "$out/edge" >/dev/null
 if command -v caddy >/dev/null 2>&1; then caddy validate --adapter caddyfile --config "$out/edge/Caddyfile" >/dev/null; echo "Caddyfile ok"; fi

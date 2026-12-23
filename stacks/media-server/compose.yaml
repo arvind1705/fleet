@@ -36,7 +36,7 @@ services:
       resources:
         limits:
           cpus: '2.5'
-          memory: 2G
+          memory: 2560M
     restart: unless-stopped
 
   qbittorrent:

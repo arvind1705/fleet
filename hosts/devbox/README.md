@@ -7,7 +7,7 @@ Headless Ubuntu box (2 cores / 4 threads, 8 GB, 1 TB HDD) on wired Ethernet (`en
 | Area | Units |
 |---|---|
 | Fleet edge | `caddy` (proxy and portal at `/srv/fleet-portal`), `fleet-dns` (dnsmasq for `*.home.arpa` on the tailnet IP), `fleet-mdns` (`*.local` via Avahi), `fleet-agent` |
-| Media | `stack@media-server` (Jellyfin, qBittorrent; containers `unless-stopped`) |
+| Media | `stack@media-server` (Jellyfin, qBittorrent; containers `unless-stopped`) and `fleet-playback` (download queue) |
 | Tracing | [`stack@langfuse`](../../stacks/langfuse/README.md) (shared Langfuse and its datastores) |
 | Monitoring | [`stack@monitoring`](../../stacks/monitoring/README.md) (Gatus at `status.home.arpa`, Discord alerts; config in `/etc/fleet/gatus/`) |
 | Network and security | `tailscaled`, `ssh` (key-only), `media-lan-filter` (iptables `MEDIA-LAN` in `DOCKER-USER`; `netfilter-persistent` is disabled so no stale snapshot is restored), `avahi-daemon`, `wifi-powersave-off` |

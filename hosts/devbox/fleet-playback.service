@@ -1,0 +1,21 @@
+[Unit]
+Description=Fleet media download queue
+After=stack@media-server.service
+PartOf=stack@media-server.service
+
+[Service]
+User=aravind
+WorkingDirectory=/home/aravind/dev/fleet/stacks/media-server
+EnvironmentFile=/home/aravind/dev/fleet/stacks/media-server/.env
+ExecStart=/usr/bin/python3 -B playback.py
+RuntimeDirectory=fleet-playback
+RuntimeDirectoryMode=0700
+Restart=on-failure
+RestartSec=60
+NoNewPrivileges=true
+ProtectSystem=strict
+PrivateTmp=true
+Nice=10
+
+[Install]
+WantedBy=stack@media-server.service

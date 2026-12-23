@@ -105,7 +105,7 @@ First-time host setup: `hosts/devbox/system/setup-system.sh` (devbox OS) and `st
 
 ## Portal and agents
 
-`fleet-agent.py` runs on every node on `127.0.0.1:9108` (systemd `fleet-agent.service` on devbox, launchd `local.fleet.agent` on the mini). It reports CPU (per core), memory, swap, disk, network, top processes, containers with resource use, health of that node's services, and controllable stacks. The portal on devbox reads `/api/nodes/<node>/system` for each node; devbox's Caddy proxies that to the local agent or to the mini's agent over the tailnet. The media stack can be started and stopped from the portal (`controls` in the inventory).
+`fleet-agent.py` runs on every node on `127.0.0.1:9108` (systemd `fleet-agent.service` on devbox, launchd `local.fleet.agent` on the mini). It reports CPU (per core), memory, swap, disk, network, top processes, containers with resource use, health of that node's services, and controllable stacks. The portal on devbox reads `/api/nodes/<node>/system` for each node; devbox's Caddy proxies that to the local agent or to the mini's agent over the tailnet. The portal pauses polling in hidden tabs. Open Details to request process lists and macOS Docker stats (`?details=1`, sampled asynchronously at most every 30 seconds). On devbox, workload CPU and memory use cgroup v2 deltas and memory.current minus inactive_file. One core is 100%. The I/O stall gauge is Linux PSI some avg10. The media stack can be started and stopped from the portal (`controls` in the inventory).
 
 ## Rebuilding from scratch
 

@@ -97,7 +97,7 @@ status() {
 import json, sys
 d = json.load(sys.stdin)
 m, c, k = d["memory"], d["cpu"], d["disk"]
-gb = lambda b: "%.1fG" % (b / 2**30)
+gb = lambda b: "unknown" if b is None else "%.1fGiB" % (b / 2**30)
 print("  %s  cpu %s%%  load %s  mem %s/%s  disk %s%%  up %dh" % (d["hostname"], c["percent"], " ".join(map(str, c["load"])), gb(m["used"]), gb(m["total"]), k["percent"], (d["uptime_seconds"] or 0) // 3600))
 for x in d["containers"]:
     print("  [ctr] %-34s %s" % (x["name"], x["status"]))
