@@ -100,9 +100,9 @@ class Metrics(unittest.TestCase):
 
     def test_queue(self):
         with patch.dict(media.os.environ, MEDIA_USER="test", MEDIA_PASSWORD="test"):
-            for slots in [1, 2]:
+            for slots, login in [(1, b""), (2, b"Ok.")]:
                 prefs = media.json.dumps({"queueing_enabled": True, "max_active_downloads": slots})
-                with patch.object(media, "request", side_effect=[b"Ok.", "{}", b"", prefs, b""]) as req:
+                with patch.object(media, "request", side_effect=[login, "{}", b"", prefs, b""]) as req:
                     media.configure(slots)
                     self.assertEqual(req.call_args_list[2].args[1]["json"], prefs)
 

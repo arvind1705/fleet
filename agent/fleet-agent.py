@@ -592,20 +592,20 @@ class Collector:
                           "sampled_at": int(time.time())}
                 if not IS_MAC:
                     update["stats"] = self._linux_usage(containers)
-                if tick % 3 == 0:
+                if tick % 2 == 0:
                     update["memory_pressure"] = self._memory_pressure()
                     update["pressure_at"] = int(time.time())
                     update["ups"] = self._ups()
                 with self.lock:
                     self.slow.update(update)
-                if tick % 3 == 0:
+                if tick % 2 == 0:
                     ts = self._tailscale()
                     with self.lock:
                         self.slow.update(tailscale=ts, tailscale_at=int(time.time()))
             except Exception as exc:
                 print("slow sample failed: %s" % exc, file=sys.stderr)
             tick += 1
-            time.sleep(max(1, 10 - (time.monotonic() - start)))
+            time.sleep(max(1, 15 - (time.monotonic() - start)))
 
     # --- stacks
     def stack_state(self, name):
@@ -637,8 +637,9 @@ class Collector:
                 else:
                     run(["sudo", "-n", "systemctl", action, "stack@%s" % name], timeout=300)
             finally:
+                refreshed = self._containers()
                 with self.lock:
-                    self.slow["containers"] = self._containers() or self.slow.get("containers")
+                    self.slow["containers"] = refreshed if refreshed is not None else self.slow.get("containers")
                 self.transitions.pop(name, None)
 
         threading.Thread(target=worker, daemon=True).start()

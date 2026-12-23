@@ -61,7 +61,8 @@ def playback(sessions):
 
 def configure(slots):
     result = request(QB + 'auth/login', {'username': os.environ['MEDIA_USER'], 'password': os.environ['MEDIA_PASSWORD']})
-    if result.strip() != b'Ok.':
+    # v5.3 responds with 204. Verify the session with the preferences read below.
+    if result.strip() not in (b'', b'Ok.'):
         raise ValueError('login failed')
     try:
         desired = {'queueing_enabled': True, 'max_active_downloads': slots}
@@ -99,7 +100,10 @@ def main():
             print('Media check unavailable:', type(exc).__name__, getattr(exc, 'code', ''), flush=True)
             STOP.wait(900 if denied else 60)
     if token:
-        request(JF + '/Sessions/Logout', {}, token)
+        try:
+            request(JF + '/Sessions/Logout', {}, token)
+        except OSError:
+            pass  # Jellyfin can stop before the helper during host shutdown.
 
 
 if __name__ == '__main__':

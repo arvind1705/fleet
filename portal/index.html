@@ -43,6 +43,7 @@ h2 span { font-size: 13px; font-weight: 400; color: var(--faint); margin-left: 6
 .node .sub { margin: 3px 0 4px 48px; overflow-wrap: anywhere; }
 .meter { margin-top: 13px; }
 .meter-top > span:last-child { text-align: right; }
+.metric-name { min-width: 52px; }
 .trend { width: 56px; height: 16px; color: var(--accent); vertical-align: middle; margin-left: 8px; }
 .meter-top { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); margin-bottom: 5px; font-variant-numeric: tabular-nums; }
 .meter-top b { color: var(--text); font-weight: 550; }
@@ -176,7 +177,7 @@ footer code { font-family: var(--mono); }
   .node .sub { margin: 4px 0 0; }
   .meter { margin-top: 10px; }
   .meter-top { font-size: 12px; }
-  .trend { display: none; }
+  .trend, #window { display: none; }
   .meter-top > span:first-child small { display: none; }
   h2 span { font-size: 12px; }
   .svc { padding: 10px; column-gap: 8px; grid-template-columns: 10px 24px minmax(0, 1fr) auto; }
@@ -262,7 +263,7 @@ const portOf = (target) => { const m = /:(\d+)\/?$/.exec(target || ''); return m
 const samples = new Map();
 function trend(id, metric) {
   const series = (samples.get(id) || []).filter(point => Number.isFinite(point[metric]));
-  if (series.length < 2 || offline(id)) return '';
+  if (series.length < 2 || offline(id)) return '<span class="trend"></span>';
   const end = series.at(-1).time;
   const span = Math.max(1, end - series[0].time);
   const path = series.map((point, i) => {
@@ -283,10 +284,10 @@ function meter(label, pct, detail, warn = true, severity = '') {
 // Linux availability already includes reclaimable cache. macOS reports separate page counters.
 function memoryMeter(id, m, pressure) {
   const mac = state.nodes[id].os === 'macos';
-  const label = `Memory${trend(id, 'memory')}`;
+  const label = `<span class="metric-name">Memory</span>${trend(id, 'memory')}`;
   const usage = mac ? 'estimated' : 'used';
   const note = mac ? `${bytes(m.cached)} file-backed · ${bytes(m.compressed)} compressed`
-    : `${bytes(m.available)} available · ${bytes(m.cached)} cache`;
+    : `${bytes(m.available)} available including reclaimable cache`;
   const severity = !pressure ? '' : mac
     ? (pressure.percent <= (state.nodes[id].limits?.memory_free_percent ?? 10) ? 'crit' : pressure.percent <= 30 ? 'hot' : '')
     : (pressure.percent >= 10 ? 'crit' : pressure.percent >= 2 ? 'hot' : '');
@@ -340,12 +341,13 @@ function nodeCard(id) {
   const d = state.nodes[id];
   const off = offline(id);
   if (!d) {
-    return `<article class="card node" data-node="${esc(id)}"><div class="node-head"><span class="dot"></span>${iconTile(meta.icon, meta.title, { mono: true })}<span class="node-title">${esc(meta.title)}</span><span class="node-role">${esc(meta.role)}</span><span class="node-up">checking</span></div><div class="sub">Waiting for the agent…</div></article>`;
+    const lost = state.fails[id] >= 2;
+    return `<article class="card node" data-node="${esc(id)}"><div class="node-head"><span class="dot"></span>${iconTile(meta.icon, meta.title, { mono: true })}<span class="node-title">${esc(meta.title)}</span><span class="node-role">${esc(meta.role)}</span><span class="node-up">${lost ? 'offline' : 'checking'}</span></div><div class="sub">${lost ? 'Agent unreachable · retrying' : 'Waiting for the agent…'}</div></article>`;
   }
   const c = d.cpu, m = d.memory, k = d.disk;
   const os = `${d.os === 'macos' ? 'macOS' : 'Linux'} ${esc(d.os_version)}`;
-  const pressure = m.pressure;
-  let body = meter(`CPU${trend(id, 'cpu')}<small>${c.threads} threads</small>`, c.percent, '');
+  const pressure = off ? null : m.pressure;
+  let body = meter(`<span class="metric-name">CPU</span>${trend(id, 'cpu')}<small>${c.threads} threads</small>`, c.percent, '');
   body += memoryMeter(id, m, pressure);
   body += meter('Disk', k.percent, `${bytes(k.available)} available`, false,
     k.percent >= (d.limits?.disk_percent ?? 90) ? 'crit' : k.percent >= 75 ? 'hot' : '');
@@ -522,7 +524,7 @@ function render() {
 
   const rank = (s) => { const st = serviceStatus(s); return s.monitor === false ? 3 : st.status === 'down' ? 0 : st.status ? 2 : 1; };
   const services = [...inv.services].sort((a, b) => rank(a) - rank(b));
-  const focused = document.activeElement.closest('.svc')?.dataset.id;
+  const focused = document.activeElement?.closest('.svc')?.dataset.id;
   patch(document.getElementById('services'),
     `<div class="svc head"><span></span><span></span><span>Service</span><span>Address</span><span class="node-tag">Machine</span><span class="num">Upstream</span><span class="num">24h edge</span></div>` +
     services.map(serviceRow).join(''));
@@ -549,6 +551,7 @@ function render() {
     if (d.os === 'linux' && d.memory.swap_percent >= l.swap_percent) issue('High swap usage');
     if (d.io_stall >= 20) issue('I/O stalls ' + d.io_stall.toFixed(1) + '%');
     if (d.cpu.load[1] >= d.cpu.threads * l.load_per_thread) issue('High 5m load');
+    if (d.memory.pressure?.kind === 'linux_psi' && d.memory.pressure.percent >= 2) issue('Memory stalls');
     if (d.ups?.low_battery) issue('Low UPS charge');
     if (d.ups?.on_battery) issue('UPS on battery');
     if (inv.nodes[id].ups && d.ups?.on_battery == null) issue('UPS unavailable');
