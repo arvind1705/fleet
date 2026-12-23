@@ -244,12 +244,13 @@ function trend(id, metric) {
   const series = samples.get(id) || [];
   if (series.length < 2 || offline(id)) return '';
   const end = series.at(-1).time;
+  const span = Math.max(1, end - series[0].time);
   const path = series.map((point, i) => {
     const move = !i || point.time - series[i - 1].time > POLL_MS * 1.5;
-    const x = 55 - (end - point.time) / 300000 * 54;
+    const x = 55 - (end - point.time) / span * 54;
     return `${move ? 'M' : 'L'}${x.toFixed(1)} ${(15 - point[metric] * .14).toFixed(1)}`;
   }).join(' ');
-  return `<svg class="trend" viewBox="0 0 56 16" aria-hidden="true"><title>Recent usage · up to 5 minutes, 0–100%</title><path d="${path}" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>`;
+  return `<svg class="trend" viewBox="0 0 56 16" aria-hidden="true"><title>Recent usage · ${Math.round(span / 1000)}s, 0–100%</title><path d="${path}" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>`;
 }
 
 function meter(label, pct, detail, warn = true) {
