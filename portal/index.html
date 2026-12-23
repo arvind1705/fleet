@@ -114,6 +114,10 @@ a.svc:hover .svc-name { color: var(--accent); }
 .app-info b, .app-foot b { color: var(--text); font-weight: 550; }
 .app-info .down { color: var(--down); font-weight: 600; }
 .app-info .host { overflow-wrap: anywhere; }
+.app-info .machine { display: none; }
+.app-foot b { white-space: nowrap; }
+.app-stats { display: flex; flex-wrap: wrap; gap: 3px 10px; }
+.app-stats > span { white-space: nowrap; }
 .svc-icon { position: relative; width: 24px; height: 24px; border-radius: 6px; background: var(--sunken); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: 11px; font-weight: 600; color: var(--muted); flex: none; }
 .svc-icon img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
 .svc-icon.sm { width: 20px; height: 20px; border-radius: 5px; }
@@ -138,7 +142,7 @@ footer code { font-family: var(--mono); }
 
 @media (max-width: 800px) {
   .svcs { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .summary .sub { display: none; }
+  .summary .sub { flex-basis: 100%; }
   .tailnet table { min-width: 0; }
   .tailnet thead { display: none; }
   .tailnet tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 12px 0; }
@@ -157,7 +161,9 @@ footer code { font-family: var(--mono); }
   .fleet-mark { font-size: 15px; gap: 6px; }
   .theme select { padding: 6px 3px; font-size: 12px; }
   .summary { margin: 18px 0 14px; gap: 9px; font-size: 13px; }
-  .summary strong { padding: 5px 8px; font-size: 12px; }
+  .summary strong { padding: 5px 8px; font-size: 12px; margin-left: 0; }
+  .summary .sub { flex: auto; text-align: right; font-size: 11px; }
+  .summary > div { width: 100%; }
   h1 { font-size: 22px; }
   .node { padding: 14px; }
   .node-role { display: none; }
@@ -172,13 +178,17 @@ footer code { font-family: var(--mono); }
   .app-head { flex-wrap: wrap; gap: 6px; }
   .app-head .svc-icon { width: 25px; height: 25px; }
   .svc-name { order: 3; width: 100%; font-size: 14px; }
-  .app-info, .app-foot { flex-direction: column; align-items: start; }
+  .app-info .host { display: none; }
+  .app-info .machine { display: inline; }
+  .app-foot, .app-stats { flex-direction: column; align-items: start; }
+  .app-foot { margin-top: 0; flex: 1; }
+  .app-foot > span:last-child { margin-top: auto; }
   .peers { padding: 0 10px; }
   #tailnet-sub { font-size: 12px; }
 }
 @media (max-width: 374px) {
   .fleet-mark { font-size: 0; gap: 0; }
-  .summary strong { margin-left: 0; }
+  .summary .sub { flex-basis: 100%; text-align: left; }
   .svc { padding: 9px; }
   .svc-name { font-size: 13px; }
 }
@@ -443,12 +453,12 @@ function serviceRow(s) {
   const stats = !offline(s.node) && !slowStale(node) && node.services[s.id]?.resources;
   const latency = st.status === 'up' && st.ms != null ? st.ms + ' ms' : esc(st.label);
   const extra = stats && stats.working != null
-    ? `<span title="CPU per logical core · working memory">CPU <b>${esc(stats.cpu)}</b> · RAM <b>${bytes(stats.working)}</b></span>`
+    ? `<span class="app-stats" title="CPU per logical core · working memory"><span>CPU <b>${esc(stats.cpu)}</b></span><span>RAM <b>${bytes(stats.working)}</b></span></span>`
     : `<span>${esc(s.desc)}</span>`;
   const cells = `<span class="app-head">${iconTile(s.icon, s.name)}
     <span class="svc-name">${esc(s.name)}${link ? ' <i aria-hidden="true">↗</i>' : ''}</span>
     <span class="dot ${st.status}" title="${esc(st.label)}"></span></span>
-    <span class="app-info"><span class="host">${esc(host || 'loopback only')}</span>
+    <span class="app-info"><span class="machine">${esc(state.inv.nodes[s.node].title)}</span><span class="host">${esc(host || 'loopback only')}</span>
       <span class="${st.status}" title="Upstream response">${latency}</span></span>
     <span class="app-foot">${extra}<span title="Gatus successful checks in the last 24 hours"><b>${upt}</b> 24h</span></span>`;
   const attrs = `data-id="${esc(s.id)}" class="svc card" title="${esc(s.desc)} · ${esc(state.inv.nodes[s.node].title)}"`;
@@ -517,16 +527,19 @@ function renderPlayback() {
   if (!service) return;
   const d = state.nodes[service.node];
   const status = serviceStatus(service);
+  const queue = state.inv.services.find(s => s.id === 'qbittorrent');
   const media = status.status === 'up' && !state.fails[service.node] && d.playback;
+  const queueUp = queue && serviceStatus(queue).status === 'up';
   const title = !media ? 'Jellyfin · ' + (status.status === 'up' ? 'Playback data unavailable' : status.label)
     : media.mode === 'Idle' ? 'Ready for playback' : 'Jellyfin · ' + media.mode;
-  const slots = media ? `${media.slots} download slot${media.slots === 1 ? '' : 's'}` : 'Queue unavailable';
-  const mode = !media ? 'Waiting for a fresh reading' : media.mode === 'Idle' ? 'No active streams' : 'Playback priority enabled';
+  const slots = media && queueUp ? `${media.slots} download slot${media.slots === 1 ? '' : 's'}` : 'Queue unavailable';
+  const mode = !media ? 'Waiting for a fresh reading' : media.mode === 'Idle' ? 'No active streams'
+    : queueUp ? 'Playback priority enabled' : 'Download queue unavailable';
   patch(panel, `<svg viewBox="0 0 40 34" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
     <rect x="2" y="2" width="36" height="25" rx="5"/><path d="M12 32h16" stroke-linecap="round"/>
     <path d="M17 9l9 5.5-9 5.5Z" fill="currentColor" stroke="none"/></svg>
     <div><strong>${esc(title)}</strong><div class="sub">${mode}</div></div>
-    <div class="slots">qBittorrent · <b>${esc(slots)}</b></div>`);
+    ${queue ? `<div class="slots">qBittorrent · <b>${esc(slots)}</b></div>` : ''}`);
 }
 
 function render() {
