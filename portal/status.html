@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light dark">
+<title>Fleet · Status</title>
+<link rel="icon" href="/favicon.svg">
+<script src="/theme.js"></script>
+<link rel="stylesheet" href="/fleet.css">
+<link rel="stylesheet" href="/status.css">
+<script defer src="/status.js"></script>
+</head>
+<body>
+<header class="fleet-bar">
+  <div class="wrap fleet-top">
+    <a class="fleet-mark" href="http://devbox.local/"><img src="/favicon.svg?v=4" alt="">Fleet</a>
+    <nav class="fleet-tabs" aria-label="Fleet pages">
+      <a href="http://devbox.local/">Overview</a>
+      <a href="/" aria-current="page">Status</a>
+    </nav>
+    <label class="theme"><select id="theme" aria-label="Color theme">
+      <option value="system">System</option><option value="white">White</option><option value="dark">Dark</option>
+    </select></label>
+  </div>
+</header>
+<main class="wrap">
+  <section class="summary">
+    <div><h1>Fleet status</h1><p id="updated">Checking machines…</p></div>
+    <strong id="health" role="status" hidden></strong>
+  </section>
+  <p id="error" role="alert" hidden>Couldn’t refresh checks. Data may be out of date.</p>
+  <section class="tools" aria-label="Check controls">
+    <button id="filter" aria-pressed="false">Needs attention</button>
+    <button id="find" aria-expanded="false" aria-controls="search">Search</button>
+    <input hidden id="search" type="search" placeholder="Find a check" aria-label="Find a check">
+    <button id="refresh">↻ Refresh</button>
+  </section>
+  <div id="machines"></div>
+  <p id="empty" hidden></p>
+  <footer><span>Last 30 checks · Refreshes every minute</span><a href="/?gatus=1">Gatus diagnostics ↗</a></footer>
+</main>
+</body>
+</html>

@@ -22,11 +22,14 @@ sudo install -d -m 0755 /srv/fleet-portal
 sudo cp -r "$FLEET_DIR/portal/." /srv/fleet-portal/
 sudo install -m 0644 "$OUT/inventory.json" /srv/fleet-portal/inventory.json
 
+if [[ -f "$OUT/checks.json" ]]; then
+  sudo install -m 0644 "$OUT/checks.json" /srv/fleet-portal/checks.json
+fi
+
 echo "==> Caddy"
 caddy validate --adapter caddyfile --config "$OUT/Caddyfile" >/dev/null 2>&1 \
   || { caddy validate --adapter caddyfile --config "$OUT/Caddyfile"; exit 1; }
 if changed "$OUT/Caddyfile" /etc/caddy/Caddyfile; then
-  sudo cp /etc/caddy/Caddyfile "/etc/caddy/Caddyfile.bak-$(date +%Y%m%d%H%M%S)" 2>/dev/null || true
   sudo install -m 0644 "$OUT/Caddyfile" /etc/caddy/Caddyfile
   sudo systemctl reload caddy
   echo "    reloaded"

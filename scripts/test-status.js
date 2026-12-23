@@ -1,0 +1,12 @@
+const assert = require('node:assert/strict');
+const {classify} = require('../portal/status.js');
+const now = Date.now();
+const sample = (seconds, success = true) => ({timestamp: new Date(now - seconds * 1000).toISOString(), success});
+assert.equal(classify(undefined, '1m', now), 'Missing');
+assert.equal(classify({}, '1m', now), 'Missing');
+assert.equal(classify(sample(60), '1m', now), 'Healthy');
+assert.equal(classify(sample(60, false), '1m', now), 'Failed');
+assert.equal(classify(sample(136), '1m', now), 'Stale');
+assert.equal(classify(sample(300), '5m', now), 'Healthy');
+assert.equal(classify(sample(616), '5m', now), 'Stale');
+assert.equal(classify(sample(-120), '5m', now), 'Stale');

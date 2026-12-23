@@ -27,7 +27,11 @@ Limits: the load check would not have caught the December 2026 ClickHouse merge 
 
 ## Look and the portal
 
-The status page shares the portal's design. `edge/render.py` puts `portal/fleet.css` (colour tokens, light and dark) and `edge/gatus.css` (overrides for Gatus's own markup) into `ui.custom-css`, and sets the fleet mark, an **Overview** / **Status** header and group sorting. Gatus starts each machine's group collapsed, showing a tick or a count of failing checks; the browser remembers which groups you open. `edge/gatus.css` targets Gatus's markup, so check the page after changing the image tag.
+Fleet serves [Status](http://status.local/) on both status hostnames. Caddy serves the static dashboard at the root and forwards the API, health probe and [native diagnostics](http://status.local/?gatus=1) to Gatus. The native UI retains its own Gatus settings and styling. Fleet uses the same theme selector as Overview, saved separately on each origin.
+
+The browser loads the expected groups, checks and intervals from `checks.json`, generated alongside Gatus configuration. Reload the page after changing inventory. One request fetches up to 30 samples per check every minute while visible. Bars represent samples, so five-minute checks cover a longer period. Expand a row and move the slider to inspect a timestamp, probe duration and failure details. Probe duration for CPU and resources measures the agent request. It does not measure CPU or memory usage.
+
+Missing results, timestamps more than a minute ahead and samples older than two intervals plus 15 seconds need attention. Failed checks appear first. A refresh failure keeps the last readings with a warning. These display rules do not change Discord alert thresholds. Run `bin/fleet apply devbox` to deploy the UI and generated routes.
 
 Caddy proxies Gatus's read-only API under `/api/status/` on the portal's names. The portal uses it for the 24-hour uptime column.
 

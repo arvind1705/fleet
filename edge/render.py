@@ -71,6 +71,25 @@ def caddyfile(inv):
         hosts = ["http://%s.%s" % (s["name_host"], dom), "http://%s.local" % s["name_host"]]
         out.append("")
         out.append(", ".join(hosts) + " {")
+        if s["id"] == "status" and status:
+            # Keep the API, health probe and native diagnostics on Gatus.
+            out.extend([
+                "\t@fleet {",
+                "\t\tpath / /status.js /status.css /checks.json /theme.js /fleet.css /favicon.svg",
+                "\t\tnot query gatus=1",
+                "\t}",
+                "\thandle @fleet {",
+                "\t\troot * /srv/fleet-portal",
+                "\t\trewrite / /status.html",
+                '\t\theader Cache-Control "no-store"',
+                "\t\tfile_server",
+                "\t}",
+                "\thandle {",
+                "\t\treverse_proxy %s" % status["upstream"],
+                "\t}",
+                "}",
+            ])
+            continue
         # No response compression and immediate flushing: SSE/streaming APIs
         # (T3 websockets, Jellyfin video) must not buffer.
         out.append("\treverse_proxy %s {" % upstream_for(inv, s, edge))
@@ -175,7 +194,7 @@ def gatus_ui(inv, status, discord):
     }
 
 
-def gatus_config(inv):
+def gatus_config(inv, public_checks=None):
     """Gatus checks and alerts for the whole fleet, as JSON (valid YAML).
 
     Runs on the monitoring node with host networking, so it sees the same names
@@ -286,6 +305,9 @@ def gatus_config(inv):
             ], interval="1m", failures=3,
                 desc="UPS is on battery or its charge is at or below %s%%" % lim["ups_percent"]))
 
+    if public_checks is not None:
+        for ep in endpoints:
+            public_checks.append({k: ep[k] for k in ("name", "group", "interval")})
     host, port = status["upstream"].rsplit(":", 1)
     cfg = {
         "web": {"address": host, "port": int(port)},
@@ -311,7 +333,10 @@ def main():
         "inventory.json": portal_inventory(inv),
     }
     if monitoring_status(inv):
-        files["gatus.yaml"] = gatus_config(inv)
+        checks = []
+        files["gatus.yaml"] = gatus_config(inv, checks)
+        files["checks.json"] = json.dumps({"domain": inv["domain"], "portal": inv["portal"]["names"][0],
+                                           "local": inv["portal"]["local_names"][0], "checks": checks})
     for name, body in files.items():
         with open(os.path.join(out, name), "w") as f:
             f.write(body)

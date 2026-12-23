@@ -1,6 +1,6 @@
 # Fleet
 
-Fleet manages two headless servers from the [MacBook Air](hosts/air/README.md). The [portal](http://devbox.local) shows current resource use and service health. [Gatus](http://status.home.arpa) keeps uptime history.
+Fleet manages two headless servers from the [MacBook Air](hosts/air/README.md). The [portal](http://devbox.local) shows current resource use and service health. [Fleet Status](http://status.local/) shows check history and [Gatus diagnostics](http://status.local/?gatus=1).
 
 **Start here** · [Operations](docs/operations.md) · [Fleet report](docs/reports/2026-12-23.md) · [Metrics](docs/telemetry.md) · [Network](docs/network.md) · [Recovery](docs/operations.md#rebuild) · [Agent instructions](AGENTS.md)
 
