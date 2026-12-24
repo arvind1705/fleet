@@ -12,8 +12,18 @@ Run `bin/fleet sync devbox` from the workstation. Then run on devbox:
 ```sh
 cd ~/dev/fleet/stacks/langfuse
 bash init-env.sh
-sudo systemctl enable --now stack@langfuse
+sudo systemctl start stack@langfuse
 ```
+
+Langfuse is on-demand: `setup-stacks.sh` leaves `stack@langfuse` disabled, so
+it does not start at boot. Start and stop it from the portal at
+`http://devbox.local` (devbox card → Details & controls → Langfuse) or with
+`sudo systemctl start|stop stack@langfuse`. The portal drives Compose
+directly (`up -d --wait` / `down`, volumes preserved) and Docker's
+`unless-stopped` policy keeps the last chosen state across reboots: stopped
+stays stopped, running comes back. While stopped the portal and Gatus treat
+Langfuse as idle/optional and send no alerts. Do not `enable` the unit or
+the stack will autostart at every boot again.
 
 Run `bin/fleet apply devbox` from the Air to configure the two Tailscale HTTPS
 routes from inventory. Use `bin/fleet check` to verify both the API and the

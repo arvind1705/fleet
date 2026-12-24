@@ -37,11 +37,11 @@ ENV_PATH = "/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 TAILSCALE = "/usr/local/bin/tailscale" if IS_MAC else "tailscale"
 
 
-def run(args, timeout=5):
+def run(args, timeout=5, cwd=None):
     env = dict(os.environ)
     env["PATH"] = ENV_PATH + ":" + env.get("PATH", "")
     try:
-        res = subprocess.run(args, capture_output=True, text=True, timeout=timeout, env=env)
+        res = subprocess.run(args, capture_output=True, text=True, timeout=timeout, env=env, cwd=cwd)
         return res.returncode, res.stdout
     except (OSError, subprocess.SubprocessError):
         return 1, ""
@@ -630,10 +630,15 @@ class Collector:
 
         def worker():
             try:
-                if IS_MAC:
+                # On-demand stacks are not boot-enabled units, so drive
+                # Compose directly: the portal state stays authoritative in
+                # every systemd state, and Docker's unless-stopped policy
+                # preserves it across reboots. Other stacks use stack@.
+                if IS_MAC or name in self.cfg.get("on_demand", []):
                     d = os.path.join(FLEET_DIR, "stacks", name)
-                    run(["docker", "compose", "up", "-d", "--wait"] if action == "start" else ["docker", "compose", "stop"],
-                        timeout=300) if os.path.isdir(d) else None
+                    if os.path.isdir(d):
+                        args = ["docker", "compose", "up", "-d", "--wait"] if action == "start" else ["docker", "compose", "down"]
+                        run(args, cwd=d, timeout=300)
                 else:
                     run(["sudo", "-n", "systemctl", action, "stack@%s" % name], timeout=300)
             finally:

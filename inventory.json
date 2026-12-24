@@ -30,7 +30,11 @@
         "monitoring"
       ],
       "controls": [
-        "media-server"
+        "media-server",
+        "langfuse"
+      ],
+      "on_demand": [
+        "langfuse"
       ],
       "serve_https": {
         "443": 80,
@@ -110,6 +114,7 @@
         "langfuse-minio-1"
       ],
       "stack": "langfuse",
+      "optional": true,
       "checks": [
         "https://dev-linux.tail6f092f.ts.net:10000/minio/health/live"
       ]

@@ -79,16 +79,25 @@ if [[ -d /etc/systemd/system ]]; then
 
   sudo systemctl daemon-reload
 
-  # Start on boot exactly the stacks inventory.json assigns to this node.
+  # Start on boot exactly the stacks inventory.json assigns to this node,
+  # except on-demand stacks: the portal starts/stops those, and Docker's
+  # unless-stopped policy preserves the last chosen state across reboots
+  # (stopped stacks have no containers left to restart).
   FLEET_INV="$(dirname "$STACKS_DIR")/scripts/inv.py"
   wanted=" $(python3 "$FLEET_INV" stacks | xargs) "
+  on_demand=" $(python3 "$FLEET_INV" on-demand | xargs) "
   if [[ "$wanted" == *" langfuse "* ]]; then
     bash "$STACKS_DIR/langfuse/init-env.sh"
   fi
   for dir in "$STACKS_DIR"/*/; do
     stack="$(basename "$dir")"
     [[ -f "$dir/compose.yaml" ]] || continue
-    if [[ "$wanted" == *" $stack "* ]]; then
+    if [[ "$wanted" == *" $stack "* && "$on_demand" == *" $stack "* ]]; then
+      if systemctl is-enabled --quiet "stack@$stack" 2>/dev/null; then
+        echo "    On-demand stack (portal-controlled), not boot-enabled: stack@$stack"
+        sudo systemctl disable "stack@$stack"
+      fi
+    elif [[ "$wanted" == *" $stack "* ]]; then
       echo "    Enabling boot service: stack@$stack"
       sudo systemctl enable "stack@$stack"
     elif systemctl is-enabled --quiet "stack@$stack" 2>/dev/null; then

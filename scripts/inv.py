@@ -5,6 +5,7 @@
   inv.py nodes                all node names
   inv.py get <dotted.path>    a scalar, or a list one item per line
   inv.py stacks [node]        Compose stacks that run on a node
+  inv.py on-demand [node]     Portal-controlled stacks that do not start at boot
   inv.py serve-ports [node]   loopback service ports the node must expose on the tailnet
   inv.py serve-https [node]   public-port:upstream pairs for tailnet HTTPS (bare port = 127.0.0.1)
   inv.py checks               HTTP URLs reachable from the workstation
@@ -51,6 +52,8 @@ elif cmd == "get":
     emit(v)
 elif cmd == "stacks":
     emit(inv["nodes"][node or this_node()].get("stacks", []))
+elif cmd == "on-demand":
+    emit(inv["nodes"][node or this_node()].get("on_demand", []))
 elif cmd == "serve-https":
     for port, upstream in inv["nodes"][node or this_node()].get("serve_https", {}).items():
         upstream = str(upstream)
