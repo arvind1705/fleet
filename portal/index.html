@@ -528,18 +528,21 @@ function renderPlayback() {
   const d = state.nodes[service.node];
   const status = serviceStatus(service);
   const queue = state.inv.services.find(s => s.id === 'qbittorrent');
-  const media = status.status === 'up' && !state.fails[service.node] && d.playback;
+  const media = status.status === 'up' && !state.fails[service.node] && d?.playback;
   const queueUp = queue && serviceStatus(queue).status === 'up';
-  const title = !media ? 'Jellyfin · ' + (status.status === 'up' ? 'Playback data unavailable' : status.label)
-    : media.mode === 'Idle' ? 'Ready for playback' : 'Jellyfin · ' + media.mode;
-  const slots = media && queueUp ? `${media.slots} download slot${media.slots === 1 ? '' : 's'}` : 'Queue unavailable';
-  const mode = !media ? 'Waiting for a fresh reading' : media.mode === 'Idle' ? 'No active streams'
-    : queueUp ? 'Playback priority enabled' : 'Download queue unavailable';
+  const title = 'Jellyfin · ' + (!media ? (status.status === 'up' ? 'Unavailable' : status.label)
+    : media.streams == null ? media.mode : media.streams === 0 ? 'Idle'
+    : media.streams + (media.streams === 1 ? ' stream' : ' streams'));
+  const mode = !media ? 'Waiting for a fresh reading' : media.mode === 'Idle' ? 'No active streams' : media.mode;
+  const activity = !queueUp || media?.downloads == null ? 'Unavailable'
+    : media.downloads ? media.downloads + ' downloading · ' + rate(media.speed) : 'Idle';
+  const slots = queueUp && media?.slots != null
+    ? media.slots + ' download slot' + (media.slots === 1 ? '' : 's') : 'Queue unavailable';
   patch(panel, `<svg viewBox="0 0 40 34" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
     <rect x="2" y="2" width="36" height="25" rx="5"/><path d="M12 32h16" stroke-linecap="round"/>
     <path d="M17 9l9 5.5-9 5.5Z" fill="currentColor" stroke="none"/></svg>
     <div><strong>${esc(title)}</strong><div class="sub">${mode}</div></div>
-    ${queue ? `<div class="slots">qBittorrent · <b>${esc(slots)}</b></div>` : ''}`);
+    ${queue ? `<div class="slots"><strong>qBittorrent · ${esc(activity)}</strong><div class="sub">${esc(slots)}</div></div>` : ''}`);
 }
 
 function render() {

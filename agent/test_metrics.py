@@ -98,11 +98,17 @@ class Metrics(unittest.TestCase):
         session["PlayState"]["IsPaused"] = True
         self.assertEqual(media.playback([session]), "Idle")
 
+    def test_download_activity(self):
+        data = [{"dlspeed": speed, "name": "private"} for speed in (100, 0, 200)]
+        with patch.object(media, "request", return_value=media.json.dumps(data)):
+            self.assertEqual(media.downloads(), {"downloads": 2, "speed": 300})
+
     def test_queue(self):
         with patch.dict(media.os.environ, MEDIA_USER="test", MEDIA_PASSWORD="test"):
             for slots, login in [(1, b""), (2, b"Ok.")]:
                 prefs = media.json.dumps({"queueing_enabled": True, "max_active_downloads": slots})
-                with patch.object(media, "request", side_effect=[login, "{}", b"", prefs, b""]) as req:
+                with patch.object(media, "request", side_effect=[login, "{}", b"", prefs]) as req:
+                    media.login()
                     media.configure(slots)
                     self.assertEqual(req.call_args_list[2].args[1]["json"], prefs)
 

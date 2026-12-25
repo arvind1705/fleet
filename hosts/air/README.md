@@ -18,3 +18,9 @@ Since 2026-12-13 the Air runs the open-source `tailscaled` as a system daemon, n
 - Not checked yet: whether ordinary DNS lookups go through an exit node. `tailscaled` on macOS only writes per-domain `/etc/resolver` files, so on public Wi-Fi other lookups may still go to the network's DNS server.
 - Admin console: key expiry disabled. The 2026-12-13 migration created a new machine (`mac-air-1`, new IP); the old app machine was deleted and the new one renamed to `mac-air`. After a rename or IP change, restart `tailscaled` if outbound tailnet traffic stops.
 - Upgrade: `brew upgrade tailscale && sudo launchctl kickstart -k system/com.tailscale.tailscaled`.
+
+## EasyCLIProxyAPI
+
+The [login agent](local.fleet.cliproxy.plist) forwards Air loopback to the mini over SSH using its Tailscale IP and the existing macmini SSH alias. Use http://127.0.0.1:8317/v1 with a mini API key or open http://127.0.0.1:8317/management.html. The mini must be online. No app state is replicated.
+
+Install from the repository root with `install -m 644 hosts/air/local.fleet.cliproxy.plist ~/Library/LaunchAgents/` and `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.fleet.cliproxy.plist`. To disable, run `launchctl bootout gui/$(id -u)/local.fleet.cliproxy` and remove the installed plist. Without forwarding, the direct tailnet base URL is http://100.85.3.99:8317/v1.

@@ -32,7 +32,7 @@ The agent binds to loopback on each machine. Caddy on devbox forwards `/api/node
 
 The visible page polls each node every 10 seconds and Gatus every minute. Hidden tabs skip polls and refresh on return. Charts retain at most five minutes in page memory and break across missed polls. Reloading clears history. The portal marks service data stale after 45 seconds and detail samples after 90 seconds. Check sample times in Details. Two consecutive fetch failures mark a previously seen machine offline.
 
-**All services up** covers current agent probes. An amber resource notice can appear at the same time. Upstream latency measures a node-local probe. The 24-hour column comes from Gatus and can reflect a different route. Immediate portal warnings and sustained Discord alerts have different triggers. The [playback helper](../stacks/media-server/README.md#playback-priority) publishes only the mode, queue limit and timestamp.
+**All services up** covers current agent probes. An amber resource notice can appear at the same time. Upstream latency measures a node-local probe. The 24-hour column comes from Gatus and can reflect a different route. Immediate portal warnings and sustained Discord alerts have different triggers. The [playback helper](../stacks/media-server/README.md#playback-priority) publishes mode, stream count, queue limit, active download count, aggregate download speed and timestamp.
 
 For regression checks, open both cards, keep keyboard focus on a summary through a refresh, and verify that processes arrive. Check narrow and wide layouts, both color schemes, an inactive tab and resuming the page. Validate alert changes against the generated Gatus configuration.
 

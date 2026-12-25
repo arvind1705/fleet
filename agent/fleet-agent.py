@@ -575,7 +575,7 @@ class Collector:
         try:
             value = json.loads(Path("/run/fleet-playback/status.json").read_text())
             if time.time() - value["time"] < 75:
-                return {"mode": value["mode"], "slots": value["slots"]}
+                return {key: value.get(key) for key in ("mode", "slots", "streams", "downloads", "speed")}
         except (OSError, KeyError, TypeError, ValueError):
             pass
         return None

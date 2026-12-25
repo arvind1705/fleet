@@ -59,38 +59,62 @@ def playback(sessions):
     return next((m for m in ('Transcoding', 'Remuxing', 'Direct play', 'Playing') if m in modes), 'Idle')
 
 
-def configure(slots):
+def login():
     result = request(QB + 'auth/login', {'username': os.environ['MEDIA_USER'], 'password': os.environ['MEDIA_PASSWORD']})
     # v5.3 responds with 204. Verify the session with the preferences read below.
     if result.strip() not in (b'', b'Ok.'):
         raise ValueError('login failed')
-    try:
-        desired = {'queueing_enabled': True, 'max_active_downloads': slots}
+
+
+def configure(slots):
+    desired = {'queueing_enabled': True, 'max_active_downloads': slots}
+    prefs = json.loads(request(QB + 'app/preferences'))
+    if any(prefs.get(k) != v for k, v in desired.items()):
+        request(QB + 'app/setPreferences', {'json': json.dumps(desired)})
         prefs = json.loads(request(QB + 'app/preferences'))
         if any(prefs.get(k) != v for k, v in desired.items()):
-            request(QB + 'app/setPreferences', {'json': json.dumps(desired)})
-            prefs = json.loads(request(QB + 'app/preferences'))
-            if any(prefs.get(k) != v for k, v in desired.items()):
-                raise ValueError('queue settings did not persist')
-    finally:
-        request(QB + 'auth/logout', {})
+            raise ValueError('queue settings did not persist')
+
+
+def downloads():
+    torrents = json.loads(request(QB + 'torrents/info?filter=downloading'))
+    speeds = [t['dlspeed'] for t in torrents if t['dlspeed'] > 0]
+    return {'downloads': len(speeds), 'speed': sum(speeds)}
 
 
 def main():
     token = slots = None
-    checked = 0
+    checked = retry = 0
+    connected = False
     while not STOP.is_set():
         try:
             if not token:
                 auth = {'Username': os.environ['MEDIA_USER'], 'Pw': os.environ['MEDIA_PASSWORD']}
                 token = json.loads(request(JF + '/Users/AuthenticateByName', auth))['AccessToken']
-            mode = playback(json.loads(request(JF + '/Sessions', token=token)))
+            sessions = json.loads(request(JF + '/Sessions', token=token))
+            mode = playback(sessions)
+            streams = sum(1 for session in sessions if session.get('NowPlayingItem')
+                          and not (session.get('PlayState') or {}).get('IsPaused'))
+            sample = {'mode': mode, 'streams': streams, 'time': int(time.time())}
             wanted = 2 if mode == 'Idle' else 1
-            if wanted != slots or time.monotonic() - checked > 900:
-                configure(wanted)
-                slots, checked = wanted, time.monotonic()
+            if time.monotonic() >= retry:
+                try:
+                    if not connected:
+                        login()
+                        connected = True
+                    if wanted != slots or time.monotonic() - checked > 900:
+                        configure(wanted)
+                        slots, checked = wanted, time.monotonic()
+                    sample['slots'] = slots
+                    sample.update(downloads())
+                except (OSError, ValueError, KeyError, TypeError) as exc:
+                    denied = not connected or getattr(exc, 'code', 0) in (401, 403)
+                    retry = time.monotonic() + (900 if isinstance(exc, ValueError) and not connected else 30)
+                    if denied:
+                        connected = False
+                    print('Queue check unavailable:', type(exc).__name__, flush=True)
             tmp = STATUS.with_suffix('.tmp')
-            tmp.write_text(json.dumps({'mode': mode, 'slots': slots, 'time': int(time.time())}))
+            tmp.write_text(json.dumps(sample))
             tmp.replace(STATUS)
             STOP.wait(30)
         except (OSError, ValueError, KeyError) as exc:
@@ -99,6 +123,11 @@ def main():
             denied = isinstance(exc, (ValueError, KeyError)) or getattr(exc, 'code', 0) in (401, 403)
             print('Media check unavailable:', type(exc).__name__, getattr(exc, 'code', ''), flush=True)
             STOP.wait(900 if denied else 60)
+    if connected:
+        try:
+            request(QB + "auth/logout", {})
+        except OSError:
+            pass
     if token:
         try:
             request(JF + '/Sessions/Logout', {}, token)

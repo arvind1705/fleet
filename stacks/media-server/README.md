@@ -36,7 +36,7 @@ For TV discovery, the server advertises on UDP 7359. Enter `http://192.168.0.128
 
 [playback.py](playback.py) runs as `fleet-playback.service` under the media stack. It checks local Jellyfin sessions every 30 seconds. A playing session allows one active download, while idle or paused sessions allow two. It verifies qBittorrent queue settings on transitions and every 15 minutes. It leaves speed settings and force-started torrents alone. Temporary API failures can leave the last limit in effect.
 
-The helper uses the local media login. Only mode, slots and sample time go to `/run/fleet-playback/status.json`. The agent ignores samples older than 75 seconds. To suspend automation temporarily, stop the helper and set the desired queue in qBittorrent. The next stack start or devbox apply can bring the helper back. Make permanent policy changes in the repo.
+The helper uses the local media login. Only playback mode, unpaused stream count, queue limit, count and combined speed of downloading torrents with positive rates, and sample time go to `/run/fleet-playback/status.json`. The agent ignores samples older than 75 seconds. To suspend automation temporarily, stop the helper and set the desired queue in qBittorrent. The next stack start or devbox apply can bring the helper back. Make permanent policy changes in the repo.
 
 ## Playback performance
 
