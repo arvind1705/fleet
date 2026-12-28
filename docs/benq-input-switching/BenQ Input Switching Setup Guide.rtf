@@ -1,0 +1,50 @@
+{\rtf1\ansi\ansicpg1252\cocoartf2909
+\cocoatextscaling0\cocoaplatform0{\fonttbl\f0\fswiss\fcharset0 Helvetica-Bold;\f1\fswiss\fcharset0 Helvetica;}
+{\colortbl;\red255\green255\blue255;}
+{\*\expandedcolortbl;;}
+\paperw11900\paperh16840\margl1440\margr1440\vieww27620\viewh16860\viewkind0
+\pard\tx720\tx1440\tx2160\tx2880\tx3600\tx4320\tx5040\tx5760\tx6480\tx7200\tx7920\tx8640\pardirnatural\partightenfactor0
+
+\f0\b\fs28 \cf0 BENQ INPUT SWITCHING \'97 SETUP ON ANOTHER MACBOOK\
+
+\f1\b0 \
+Goal: one shortcut switches the BenQ between the Mac and PS5. On PS5, the Mac displays are mirrored; on return, the BenQ becomes the main display and the MacBook is extended.\
+\
+This guide uses a live monitor-input read, a simpler variant tested in a separate shortcut on the current Mac. The existing Ctrl-Option-T shortcut on that Mac was not changed. The live-read variant must be verified on the other Mac before relying on it.\
+\
+1. CONNECT AND PREPARE\
+\'95 Connect the other MacBook and PS5 to the BenQ EX271UZ. Keep the MacBook lid open and select the Mac input using the monitor\'92s controls.\
+\'95 Enable DDC/CI in the monitor\'92s on-screen settings. Install and open BetterDisplay from https://betterdisplay.pro/ on the other Mac; its Shortcuts actions must be available. Keep it running while using the shortcut.\
+\'95 The current setup used BetterDisplay\'92s generic HDMI 1 (DDC, value 17) for PS5 and HDMI 3 (DDC, value 19) for Mac. These are DDC labels, not necessarily the physical port names. Other cables, docks or monitors may use different values; verify them rather than assuming.\
+\
+2. CHECK THAT THE INPUT CAN BE READ\
+\'95 In Shortcuts, create a temporary shortcut. Add BetterDisplay\'92s Get DDC value action, set DDC command to Input Select and display to the BenQ. Add Show Result after it and run it while the monitor shows the Mac. Note the number.\
+\'95 Move the Shortcuts window onto the MacBook screen and keep the lid open, then use the monitor\'92s own input selector to switch to PS5, then run the same shortcut from the MacBook screen and note the number. Return to Mac with the monitor selector. On the current setup the numbers were 19 for Mac and 17 for PS5.\
+\'95 Continue only if both reads are reliable and distinguish the inputs. Some monitors or connections cannot report the value, especially when another input is active. If a read fails, use the monitor selector or separate direct switching actions instead of this automatic toggle.\
+\
+3. BUILD THE TOGGLE\
+Create a new shortcut named Toggle BenQ Input. Search for the actions below in Shortcuts and configure the blue parameters. Select the actual BenQ and Built-in Display on the other Mac.\
+\
+A. Add Get DDC value: Input Select from the BenQ.\
+B. Add If. Choose the Get DDC value output as its magic variable, set the condition to \'93is\'94, and enter the verified Mac number (19 in the current setup).\
+C. Inside the If branch, in this order:\
+   1. Mirror the contents of Built-in Display to the BenQ.\
+   2. Switch the BenQ to the verified PS5 input (HDMI 1 DDC in the current setup).\
+D. Inside Otherwise, in this order:\
+   1. Switch the BenQ to the verified Mac input (HDMI 3 DDC in the current setup).\
+   2. Turn Off screen mirroring for the Built-in Display.\
+   3. Make the BenQ the main display for this Mac.\
+E. Leave End If at the bottom. This version reads the monitor each time, so no stored state is needed. If the read is not the Mac value, it chooses the Mac branch; do not use it for unrelated inputs without adapting the logic.\
+\
+4. ASSIGN AND TEST\
+\'95 In the shortcut\'92s Details (\uc0\u9432 ), enable Use as Quick Action and add a keyboard shortcut, such as Control-Option-T, if it is free. Optionally add the shortcut to the Dock from Shortcuts. Grant any requested automation permissions.\
+\'95 Start with the BenQ showing the Mac. Run the toggle once: the monitor should show PS5 and the MacBook should remain usable with mirroring. Run it again from the MacBook: the BenQ should return to Mac as main display, with the MacBook extended. Check System Settings \uc0\u8594  Displays.\
+\'95 Allow a moment for the monitor to change inputs. If it does not return, use the monitor\'92s physical input selector or remote to select the Mac input. Check DDC/CI, cable/dock compatibility, selected display and the verified input values. A different monitor or dock may behave differently.\
+\
+Reference: BetterDisplay \uc0\u8594  Guide \u8594  Integration overview \u8594  macOS Shortcuts (https://betterdisplay.pro/).\
+\
+USING THE EXPORTED SHORTCUT\
+The accompanying Toggle BenQ Input.shortcut is the current, working state-based toggle, not the live-read variant described above. On the other Mac, install and open BetterDisplay, then in Shortcuts choose File \uc0\u8594  Import and select the file.\
+Open the imported shortcut and reselect the local BenQ and Built-in Display in each display action. Verify that the PS5 and Mac input labels match your connections; they may differ from this setup. In Details, check the Quick Action and assign a free keyboard shortcut. Allow the requested automation permissions.\
+The shortcut stores its own BenQInput state (Mac or PS). Stored state may not transfer with the file. If the first run does not switch as expected, it may have resynchronized to Mac; try once more with the Mac input selected. If it errors because the value is missing, temporarily add Text \'93Mac\'94 followed by Store Content as \'93BenQInput\'94 at the top of the imported shortcut, with Global Value off. Run once with the monitor on the Mac input, then remove those two temporary actions. Test both directions.\
+Direct input buttons or monitor controls do not update this stored state. If they are used, the next toggle may only resynchronize; a second run may be needed. Use the monitor selector or remote to recover if necessary.}
