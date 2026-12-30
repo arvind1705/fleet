@@ -19,4 +19,4 @@ Preserve existing environments and private state. Never regenerate credentials t
 - From the Air run `bin/fleet stacks devbox status` or `bin/fleet stacks devbox health`. The latter queries the node agent. Use [route checks](../docs/operations.md#check-the-running-fleet) for a client perspective.
 - The [stack CLI](stacks.sh) wraps Docker Compose. `up` reconciles a changed definition. `restart` restarts existing containers. `down` interrupts the stack. Name the target explicitly because the default can affect every assigned stack.
 - Use systemd or portal controls for media lifecycle changes. Compose actions alone can leave systemd state and the helper out of sync.
-- Treat CPU and memory limits as ceilings. Budget for the shared HDD, filesystem cache and concurrent activity. See the [measurements](../docs/reports/2026-12-23.md) before changing limits.
+- Treat CPU and memory limits as ceilings. Budget for the shared HDD, filesystem cache and concurrent activity. See the [23 December measurements](../docs/reports/2026-12-23.md) and [30 December resource headroom report](../docs/reports/2026-12-30.md) before changing limits.

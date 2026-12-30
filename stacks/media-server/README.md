@@ -42,7 +42,7 @@ The helper uses the local media login. Only playback mode, unpaused stream count
 
 Jellyfin uses Intel Quick Sync on `/dev/dri/renderD128`. Keep hardware encoding and throttling enabled. The observed settings used a 180-second throttle delay and 720-second segment retention with deletion enabled. Keep transcodes on disk to avoid exhausting a small RAM disk during remuxing. The tested Intel driver advertised H.264 and HEVC Main, without Main10, VP9 or AV1. Prefer client decoding for those formats.
 
-Check the driver on devbox with `docker exec jellyfin /usr/lib/jellyfin-ffmpeg/vainfo --display drm --device /dev/dri/renderD128`. Recheck the Intel render node after hardware changes. The [rollout report](../../docs/reports/2026-12-23.md) explains the resource budget.
+Check the driver on devbox with `docker exec jellyfin /usr/lib/jellyfin-ffmpeg/vainfo --display drm --device /dev/dri/renderD128`. Recheck the Intel render node after hardware changes. Jellyfin has 2.5 CPUs and 3 GiB of memory headroom; qBittorrent has 1 CPU and 512 MiB (December 2026). The [rollout report](../../docs/reports/2026-12-23.md) and [resource headroom report](../../docs/reports/2026-12-30.md) explain the resource budget.
 
 ## Troubleshooting
 

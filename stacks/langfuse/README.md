@@ -61,4 +61,4 @@ changes with `bin/fleet stacks devbox up langfuse` after syncing.
 See the [Langfuse Compose guide](https://langfuse.com/self-hosting/deployment/docker-compose)
 for details on the runtime dependencies.
 
-MinIO has 1 GiB to avoid the memory ceiling it repeatedly hit at 512 MiB; Web and Worker each have 1.5 GiB, PostgreSQL 512 MiB and Redis 256 MiB (192 MiB maxmemory). Dependency checks run every 20 seconds (30 for MinIO), with five-second startup checks. Keep the ClickHouse 3 GiB limit and merge settings when adjusting media capacity.
+MinIO has 1 GiB to avoid the memory ceiling it repeatedly hit at 512 MiB; Web and Worker each have 1.5 GiB, PostgreSQL 512 MiB and Redis 256 MiB (192 MiB maxmemory). The [30 December headroom report](../../docs/reports/2026-12-30.md) records the measurements and reasons. Dependency checks run every 20 seconds (30 for MinIO), with five-second startup checks. Keep the ClickHouse 3 GiB limit and merge settings when adjusting media capacity.
