@@ -3,7 +3,7 @@ name: langfuse
 x-langfuse: &langfuse
   restart: unless-stopped
   cpu_shares: 256
-  mem_limit: 1g
+  mem_limit: 1536m
   depends_on:
     postgres:
       condition: service_healthy
@@ -20,7 +20,7 @@ x-langfuse-environment: &langfuse-environment
   SALT: ${SALT:?set SALT}
   ENCRYPTION_KEY: ${ENCRYPTION_KEY:?set ENCRYPTION_KEY}
   TELEMETRY_ENABLED: "false"
-  NODE_OPTIONS: --max-old-space-size=768
+  NODE_OPTIONS: --max-old-space-size=1024
   CLICKHOUSE_MIGRATION_URL: clickhouse://clickhouse:9000
   CLICKHOUSE_URL: http://clickhouse:8123
   CLICKHOUSE_USER: langfuse
@@ -79,7 +79,7 @@ services:
     image: postgres:17-alpine
     restart: unless-stopped
     cpu_shares: 256
-    mem_limit: 384m
+    mem_limit: 512m
     environment:
       POSTGRES_USER: langfuse
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
@@ -98,8 +98,8 @@ services:
     image: redis:7-alpine
     restart: unless-stopped
     cpu_shares: 256
-    mem_limit: 192m
-    command: [sh, -ec, 'exec redis-server --requirepass "$$REDISCLI_AUTH" --appendonly yes --maxmemory 128mb --maxmemory-policy noeviction']
+    mem_limit: 256m
+    command: [sh, -ec, 'exec redis-server --requirepass "$$REDISCLI_AUTH" --appendonly yes --maxmemory 192mb --maxmemory-policy noeviction']
     environment:
       REDISCLI_AUTH: ${REDIS_AUTH:?set REDIS_AUTH}
     volumes:
@@ -137,7 +137,7 @@ services:
     image: cgr.dev/chainguard/minio@sha256:e9cf6b99c226e9539ed0f14b6f00e37b07da153c7ba1f4f8709c807574b471ec
     restart: unless-stopped
     cpu_shares: 256
-    mem_limit: 512m
+    mem_limit: 1g
     entrypoint: [sh, -ec, 'mkdir -p /data/langfuse && exec minio server /data']
     environment:
       MINIO_ROOT_USER: langfuse

@@ -13,6 +13,6 @@
 
 ## Reports
 
-[23 December 2026 — fleet audit and deployment](reports/2026-12-23.md) records measurements, changes and remaining risks. Reports describe a point in time. For current values check the inventory, the relevant Compose file and the deployed revision.
+[23 December 2026 — fleet audit and deployment](reports/2026-12-23.md) and [30 December 2026 — devbox resource headroom](reports/2026-12-30.md) record measurements, changes and remaining risks. Reports describe a point in time. For current values check the inventory, the relevant Compose file and the deployed revision.
 
 Keep reusable procedures here, machine-specific instructions under `hosts/<node>/`, and application procedures with the relevant stack. Add new dated reports under `docs/reports/` and link them here.
