@@ -47,7 +47,7 @@ x-langfuse-environment: &langfuse-environment
 services:
   web:
     <<: *langfuse
-    image: docker.langfuse.com/langfuse/langfuse:4.83.0
+    image: docker.langfuse.com/langfuse/langfuse:4.107.0
     ports:
       - "127.0.0.1:3005:3000"
     environment:
@@ -72,7 +72,7 @@ services:
 
   worker:
     <<: *langfuse
-    image: docker.langfuse.com/langfuse/langfuse-worker:4.83.0
+    image: docker.langfuse.com/langfuse/langfuse-worker:4.107.0
     environment: *langfuse-environment
 
   postgres:
