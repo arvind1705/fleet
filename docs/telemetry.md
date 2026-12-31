@@ -30,6 +30,8 @@ The agent binds to loopback on each machine. Caddy on devbox forwards `/api/node
 
 ## Dashboard
 
+Use **Refresh** to request current machine and service data without clearing trends or closing Details. Gatus uptime keeps its separate one-minute schedule. If inventory loading fails, use **Retry**. Stack controls are disabled when a sample fails or the stack state is unknown. After a failed control request, verify the actual state before retrying. A timeout can occur after the agent accepted the request.
+
 The visible page polls each node every 10 seconds and Gatus every minute. Hidden tabs skip polls and refresh on return. Charts retain at most five minutes in page memory and break across missed polls. Reloading clears history. The portal marks service data stale after 45 seconds and detail samples after 90 seconds. Check sample times in Details. Two consecutive fetch failures mark a previously seen machine offline.
 
 **All services up** covers current agent probes. An amber resource notice can appear at the same time. Upstream latency measures a node-local probe. The 24-hour column comes from Gatus and can reflect a different route. Immediate portal warnings and sustained Discord alerts have different triggers. The [playback helper](../stacks/media-server/README.md#playback-priority) publishes mode, stream count, queue limit, active download count, aggregate download speed and timestamp.

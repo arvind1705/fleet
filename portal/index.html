@@ -25,6 +25,8 @@ body > .wrap { padding-bottom: 48px; }
 .theme select { background: var(--surface); color: var(--text); padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 13px; cursor: pointer; }
 .summary { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; margin: 26px 0 19px; color: var(--muted); }
 h1 { font-size: 28px; letter-spacing: -.95px; color: var(--text); line-height: 1.25; margin-bottom: 4px; }
+#refresh { min-height: 34px; min-width: 88px; }
+#refresh[aria-busy=true] { color: var(--muted); cursor: progress; }
 .summary strong { display: flex; align-items: center; gap: 8px; margin-left: auto; font-size: 13px; font-weight: 600; border-radius: 24px; padding: 7px 12px; color: var(--ok); background: color-mix(in srgb, currentColor 9%, transparent); }
 .summary strong.warn { color: var(--warn); }
 .summary strong.down { color: var(--down); }
@@ -163,7 +165,9 @@ footer code { font-family: var(--mono); }
   .summary { margin: 18px 0 14px; gap: 9px; font-size: 13px; }
   .summary strong { padding: 5px 8px; font-size: 12px; margin-left: 0; }
   .summary .sub { flex: auto; text-align: right; font-size: 11px; }
-  .summary > div { width: 100%; }
+  .summary > div { flex: 1 1 60%; }
+  .summary strong { order: 2; }
+  .summary .sub, .summary .notice { order: 3; }
   h1 { font-size: 22px; }
   .node { padding: 14px; }
   .node-role { display: none; }
@@ -211,6 +215,10 @@ footer code { font-family: var(--mono); }
 <div class="wrap">
 
   <div class="summary" id="summary">Loading…</div>
+  <div id="action-error" class="notice" hidden>
+    <span role="alert"></span>
+    <button onclick="this.parentElement.hidden = true">Dismiss</button>
+  </div>
   <section class="nodes" id="nodes" aria-label="Machines"></section>
   <section class="playback" id="playback" aria-label="Media activity" hidden></section>
 
@@ -376,10 +384,11 @@ function nodeCard(id) {
   for (const stack of meta.controls || []) {
     const st = off || slowStale(d) ? 'unknown' : (d.stacks || {})[stack] || 'unknown';
     const running = st === 'running' || st === 'partial';
-    const busy = off || slowStale(d) || state.busy[`${id}/${stack}`] || st === 'starting' || st === 'stopping';
+    const unavailable = off || slowStale(d) || state.fails[id] > 0 || st === 'unknown';
+    const busy = state.busy[`${id}/${stack}`] || st === 'starting' || st === 'stopping';
     const dot = st === 'running' ? 'up' : st === 'partial' ? 'warn' : '';
     controls += `<div class="control"><span class="label"><span class="dot ${dot}"></span>${esc(stack)} · ${esc(st)}</span>
-      <button ${busy ? 'disabled' : ''} onclick="stackAction('${id}','${stack}','${running ? 'stop' : 'start'}')">${busy ? 'Working…' : running ? 'Stop' : 'Start'}</button></div>`;
+      <button aria-label="${running ? 'Stop' : 'Start'} ${esc(stack)}" ${busy || unavailable ? 'disabled' : ''} onclick="stackAction('${id}','${stack}','${running ? 'stop' : 'start'}')">${unavailable ? 'Unavailable' : busy ? 'Working…' : running ? 'Stop' : 'Start'}</button></div>`;
   }
 
   const pressureText = !pressure ? '–' : pressure.kind === 'mac_free' ? `${pressure.percent}% headroom` : `${pressure.percent.toFixed(2)}% stalled`;
@@ -565,7 +574,8 @@ function render() {
   const sts = monitored.map(serviceStatus);
   const up = sts.filter((s) => s.status === 'up').length, down = sts.filter((s) => s.status === 'down').length;
   const pending = ids.some(id => !state.nodes[id] && !state.fails[id]);
-  const dot = down || (!pending && online < ids.length) ? 'down' : up < monitored.length || pending ? 'warn' : 'up';
+  const retrying = ids.some(id => state.fails[id] > 0);
+  const dot = down || (!pending && online < ids.length) ? 'down' : up < monitored.length || pending || retrying ? 'warn' : 'up';
   const warnings = [];
   for (const id of ids) {
     const d = state.nodes[id], name = inv.nodes[id].title;
@@ -585,12 +595,26 @@ function render() {
     if (d.ups?.on_battery) issue('UPS on battery');
     if (inv.nodes[id].ups && d.ups?.on_battery == null) issue('UPS unavailable');
   }
-  const headline = dot === 'down' ? 'Needs attention' : dot === 'up' ? 'All services up' : sts.some(s => s.status === 'idle') ? 'Optional service stopped' : 'Checking fleet';
-  document.getElementById('summary').innerHTML =
+  const headline = dot === 'down' ? 'Needs attention' : retrying ? 'Retrying connection' : dot === 'up' ? 'All services up' : sts.some(s => s.status === 'idle') ? 'Optional service stopped' : 'Checking fleet';
+  patch(document.getElementById('summary'),
     `<div><h1>Fleet overview</h1><span>${online} / ${ids.length} machines online · ${up} / ${monitored.length} services up</span></div>
      <strong class="${dot}"><span class="dot ${dot}"></span>${headline}</strong>
      <span class="sub">${state.lastSuccess ? 'Updated ' + time(state.lastSuccess / 1000) : 'Waiting for data'}${history}</span>
-     ${warnings.length ? `<span class="notice">${esc(warnings.join('  •  '))}</span>` : ''}`;
+     <button id="refresh" aria-busy="${refreshing}" onclick="refreshNow()">${refreshing ? 'Updating…' : 'Refresh'}</button>
+     ${warnings.length ? `<span class="notice">${esc(warnings.join('  •  '))}</span>` : ''}`);
+}
+
+let refreshing = false;
+async function refreshNow() {
+  if (refreshing) return;
+  refreshing = true;
+  render();
+  try {
+    await Promise.all(Object.keys(state.inv.nodes).map(poll));
+  } finally {
+    refreshing = false;
+    render();
+  }
 }
 
 const busy = new Set();
@@ -636,16 +660,26 @@ async function pollChecks() {
 async function stackAction(node, stack, action) {
   const key = `${node}/${stack}`;
   if (action === 'stop' && !confirm(`Stop ${stack} on ${state.inv.nodes[node].title}?`)) return;
+  const error = document.getElementById('action-error');
+  error.hidden = true;
   state.busy[key] = true; render();
   try {
-    await fetch(`/api/nodes/${node}/stacks/${stack}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }) });
+    const response = await fetch(`/api/nodes/${node}/stacks/${stack}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }), signal: AbortSignal.timeout(10000) });
+    if (!response.ok) throw new Error(String(response.status));
+  } catch (e) {
+    const reason = e.message === '409' ? 'Another change is in progress.' :
+      /^\d{3}$/.test(e.message) ? 'HTTP ' + e.message + '.' : 'No response received.';
+    error.querySelector('span').textContent = `Could not confirm ${action} for ${stack}. ${reason} Check its status before retrying.`;
+    error.hidden = false;
   } finally {
     setTimeout(() => { delete state.busy[key]; poll(node); }, 4000);
   }
 }
 
 async function main() {
-  state.inv = await (await fetch('/inventory.json', { cache: 'no-store' })).json();
+  const response = await fetch('/inventory.json', { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+  if (!response.ok) throw new Error('Inventory unavailable');
+  state.inv = await response.json();
   const status = state.inv.services.find((s) => s.id === 'status' && s.name_host);
   if (status) {
     const link = document.getElementById('status-link');
@@ -672,7 +706,10 @@ async function main() {
   setInterval(refresh, POLL_MS);
   if (status) { pollChecks(); setInterval(pollChecks, STATUS_POLL_MS); }
 }
-main();
+main().catch(() => {
+  document.getElementById('summary').innerHTML =
+    '<span role="alert">Could not load Fleet inventory.</span><button onclick="location.reload()">Retry</button>';
+});
 </script>
 </body>
 </html>
