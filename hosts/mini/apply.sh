@@ -6,7 +6,7 @@ DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 FLEET_ROOT="$(cd "$DIR/../.." && pwd)"
 mkdir -p "$HOME/.local/bin" "$HOME/Library/LaunchAgents" "$HOME/Library/Logs"
 
-for cmd in kapitsa-start kapitsa-stop kapitsa-status minicpm-start minicpm-stop minicpm-status fleet-devbox-watch fleet-ups-watch; do
+for cmd in kapitsa-start kapitsa-stop kapitsa-status fleet-devbox-watch fleet-ups-watch; do
   ln -sfn "$DIR/bin/$cmd" "$HOME/.local/bin/$cmd"
 done
 
@@ -27,6 +27,5 @@ launchctl bootout "gui/$(id -u)/local.fleet.ups-watch" 2>/dev/null || true
 launchctl bootstrap "gui/$(id -u)" "$plist"
 
 echo "==> Kapitsa on-demand commands linked in ~/.local/bin (kapitsa-start, kapitsa-stop, kapitsa-status)"
-echo "==> MiniCPM on-demand commands linked in ~/.local/bin (minicpm-start, minicpm-stop, minicpm-status)"
 echo "==> devbox watchdog loaded (launchd: local.fleet.devbox-watch)"
 echo "==> UPS watchdog loaded (launchd: local.fleet.ups-watch)"

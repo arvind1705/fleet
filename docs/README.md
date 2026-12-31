@@ -8,7 +8,7 @@
 | Interpret CPU, RAM, pressure, workload or UPS readings | [Telemetry](telemetry.md) |
 | Diagnose LAN, tailnet or proxy routes | [Network](network.md) |
 | Restore a host or add a machine | [Onboarding](onboarding.md) · [devbox](../hosts/devbox/README.md) · [mini](../hosts/mini/README.md) · [Air](../hosts/air/README.md) |
-| Operate services | [Stack index](../stacks/README.md) · [Rex](rex.md) · [Kapitsa](kapitsa.md) · [MiniCPM](minicpm.md) |
+| Operate services | [Stack index](../stacks/README.md) · [Rex](rex.md) · [Kapitsa](kapitsa.md) |
 | Understand tracked configuration and recovery boundaries | [Git and private state](config-in-git.md) |
 
 ## Reports
