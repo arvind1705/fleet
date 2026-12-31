@@ -2,7 +2,7 @@
 
 Headless Mac (Apple M-series, 24 GB, SSD) on Wi-Fi at `192.168.0.163` (DHCP reservation; see [Network](../../docs/network.md)) and `100.85.3.99` on the tailnet (`mac-mini`). Real short username `aravind-mac-mini` (home `/Users/aravind-mac-mini`), with the login alias `aravind`.
 
-Runs: T3 Code, Rex, coding agents, and EasyCLIProxyAPI (CLI proxy; listens on all interfaces at 8317, reached as `http://cliproxy.local` / `cliproxy.home.arpa` through the devbox edge). Kapitsa (local LLM server) is installed but **on demand only** — stopped by default and not started at boot or login; see [Kapitsa](#kapitsa) and [docs/kapitsa.md](../../docs/kapitsa.md).
+Runs: headless T3 Code (`t3 serve` + `cloudflared`), Rex, coding agents, and EasyCLIProxyAPI (CLI proxy; listens on all interfaces at 8317, reached as `http://cliproxy.local` / `cliproxy.home.arpa` through the devbox edge). Kapitsa (local LLM server) is installed but **on demand only** — stopped by default and not started at boot or login; see [Kapitsa](#kapitsa) and [docs/kapitsa.md](../../docs/kapitsa.md).
 
 ## What starts after a reboot
 
@@ -12,15 +12,45 @@ Runs: T3 Code, Rex, coding agents, and EasyCLIProxyAPI (CLI proxy; listens on al
 | Login | Logs in automatically | Auto-login as `aravind-mac-mini` (needs FileVault off) |
 | Tailscale | `tailscaled` system daemon (Homebrew build), up before login | `/Library/LaunchDaemons/com.tailscale.tailscaled.plist`, state in `/var/db/tailscale` |
 | Apps at login | OrbStack, Rex, EasyCLIProxyAPI (its own `EasyCLIProxyAPI.plist` agent, `--autostart`) | Each app's "start at login" setting |
-| launchd agents | `local.fleet.agent`, `local.fleet.devbox-watch` and `local.fleet.ups-watch` (`bin/fleet apply mini`), `local.t3code.autostart` (`setup-macos.sh`) | `~/Library/LaunchAgents` |
+| T3 Code (headless) | `com.t3tools.t3code.service` launches standalone `~/.t3/runtime/launcher/t3 __service-launcher` → `t3 serve`, `t3-resource-monitor`, and `cloudflared` tunnel (no desktop `.app` installed) | `~/Library/LaunchAgents/com.t3tools.t3code.service.plist` (managed by `t3 service`) |
+| Fleet launchd agents | `local.fleet.agent`, `local.fleet.devbox-watch` and `local.fleet.ups-watch` (`bin/fleet apply mini`) | `~/Library/LaunchAgents` |
 | Kapitsa (manual) | `ai.nace.kapitsa.qwen35-4b` is installed with `RunAtLoad` off and no `KeepAlive`, so it does **not** start at boot or login | `~/Library/LaunchAgents`, `kapitsa-start` / `kapitsa-stop` |
 | Tailnet ports | 9108 (agent), T3 Code over HTTPS (`https://mac-mini.<tailnet>.ts.net` -> 3773) | `tailscale serve`, persisted by Tailscale |
-| T3 Code for the edge proxy | 3773, reached directly (T3 listens on all interfaces) | `T3CODE_LAN=true` in `~/.t3/service.env` (`setup-macos.sh`) |
-| EasyCLIProxyAPI for the edge proxy | 8317, reached directly (listens on all interfaces) | the app itself |
+| T3 Code for the edge proxy | 3773, reached directly (`t3 serve` listens on all interfaces) | `T3CODE_LAN=true` in `~/.t3/service.env` (`setup-macos.sh`) |
+| EasyCLIProxyAPI for the edge proxy | 8317, reached directly (listens on all interfaces) | `cli-proxy-api` supervised by `EasyCLIProxyAPI` (`cpa-gui`) |
 
 The Fleet portal links EasyCLIProxyAPI's management page (`http://cliproxy.local/management.html`) and
 health-checks `GET /` through the edge. Fleet never calls its management API: failed management
 requests get the caller's IP banned, and through the edge every browser shares devbox's tailnet IP.
+Keep `EasyCLIProxyAPI.app` (`cpa-gui`) running rather than replacing it with a bare `cli-proxy-api`
+LaunchAgent: `cli-proxy-api` handles the proxy, `codex-quota-scheduler` plugin and 15-minute OAuth
+refresh on its own, while `cpa-gui` exclusively runs the live `usage.db` telemetry collector and
+automatic `cpa-core` binary updates.
+
+## T3 Code (headless)
+
+The mini runs T3 Code **headless only** — `/Applications/T3 Code (Nightly).app` is not installed, and
+the mini is controlled remotely from the [MacBook Air](../air/README.md) desktop app and the mobile app.
+
+- **Runtime:** `~/Library/LaunchAgents/com.t3tools.t3code.service.plist` (`RunAtLoad`, `KeepAlive`)
+  starts `~/.t3/runtime/launcher/t3 __service-launcher`, which spawns the standalone arm64 binary
+  `~/.t3/runtime/versions/<version>/t3 serve`, `t3-resource-monitor`, and `~/.t3/tools/cloudflared/...`
+  with `T3CODE_HOME=~/.t3`. Logs write to `~/Library/Logs/T3Code/boot-service.log`.
+- **Browser tooling:** T3 ships its own bundled `chrome-headless-shell` under `~/.t3/tools/`; system
+  Google Chrome is not installed on the mini.
+- **Access paths:**
+  - `*:3773` directly on LAN/tailnet (`T3CODE_LAN=true` in `~/.t3/service.env`), proxied by devbox edge
+    as `http://t3.local` and `http://t3.home.arpa`.
+  - Tailscale Serve HTTPS at `https://mac-mini.<tailnet>.ts.net` → `http://127.0.0.1:3773`.
+  - Cloudflare Tunnel (`cloudflared`, managed by `t3 serve`) for mobile and remote access.
+- **Maintenance:** The headless runtime updates and manages its own service independently of the
+  desktop app:
+
+```sh
+~/.t3/runtime/versions/<version>/t3 service status
+~/.t3/runtime/versions/<version>/t3 update --channel nightly
+launchctl kickstart -k "gui/$(id -u)/com.t3tools.t3code.service"
+```
 
 ## Devbox watchdog
 
@@ -55,17 +85,17 @@ Run these in order on a fresh Mac. Steps marked *manual* need the GUI or a passw
 3. **SSH key:** add the workstation's public key to `~/.ssh/authorized_keys`, and add the `macmini` entry to the workstation's `~/.ssh/config` (see `../ssh_config.example`).
 4. **Homebrew and dotfiles:** install [Homebrew](https://brew.sh), clone `arvind1705/dotfiles` to `~/dev/dotfiles` and run `./install.sh --dotfiles` (shell config and the Brewfile). Copy `~/.zsh/secrets.zsh` from the workstation by hand, never through Git.
 5. **Fleet repo:** `git clone https://github.com/arvind1705/fleet.git ~/dev/fleet`.
-6. **Baseline:** `hosts/mini/setup-macos.sh`: Remote Login with key-only sshd, power (restart after power loss, never sleep, wake on LAN), the T3 Code launch agent, `T3CODE_LAN=true` and the Rex config link.
+6. **Baseline:** `hosts/mini/setup-macos.sh`: Remote Login with key-only sshd, power (restart after power loss, never sleep, wake on LAN), AirPlay Receiver off, `T3CODE_LAN=true` in `~/.t3/service.env`, and the Rex config link.
 7. **Tailscale:** `hosts/mini/setup-tailscale.sh <auth-key-file>` (see [Tailscale](#tailscale)). Don't install the Tailscale app. In the admin console: name it `mac-mini`, disable key expiry, approve the exit node. If its tailnet IP isn't `100.85.3.99`, either set that IP in the console or update `tailscale_ip` in `inventory.json`.
-8. **Apps (manual):**
-   - **T3 Code (Nightly)**, signed in; it starts at login through `local.t3code.autostart`.
+8. **Apps and headless services (manual):**
+   - **T3 Code (headless):** install the standalone runtime and boot service (`t3 service install`, creating `com.t3tools.t3code.service.plist`), then link the mini from the MacBook Air or mobile app. Do not install `/Applications/T3 Code (Nightly).app` or `local.t3code.autostart.plist`.
    - **Rex**, start at login on. It is reached over SSH ([connection guide](../../docs/rex.md)). `setup-macos.sh` links `~/.config/rex/init.lua` to `hosts/mini/rex/init.lua` (key bindings).
    - **OrbStack**, start at login on.
-   - **EasyCLIProxyAPI**, start at login on. Its config and credentials live in `~/Library/Application Support/com.cpa.gui` and stay private. Sign in through the app on a fresh install. Fleet only health-checks `GET /` and never uses its management key; remote management must stay allowed in the app for the `cliproxy` link to work.
+   - **EasyCLIProxyAPI**, start at login on (`EasyCLIProxyAPI.plist` with `--autostart`). Its config and credentials live in `~/Library/Application Support/com.cpa.gui` and stay private. Sign in through the app on a fresh install. Fleet only health-checks `GET /` and never uses its management key; remote management must stay allowed in the app for the `cliproxy` link to work.
 9. **Fleet:** from the workstation, `bin/fleet apply mini` (agent and the tailnet serve routes for 9108 and T3 HTTPS), then `bin/fleet apply devbox`, `bin/fleet status` and `bin/fleet check`.
-10. **Reboot test:** `sudo shutdown -r now`, then check tailnet access and run `bin/fleet check` on the Air. Verify `launchctl list | grep local.fleet` on the mini after login.
+10. **Reboot test:** `sudo shutdown -r now`, then check tailnet access and run `bin/fleet check` on the Air. Verify `launchctl list | grep -E 'local\.fleet|t3tools'` on the mini after login.
 
-Optional headless tuning, done on this mini: Spotlight indexing off (`sudo mdutil -a -i off`), Apple Intelligence off, iCloud Photos and Desktop & Documents sync off (System Settings). `launchctl disable` of Apple agents does not survive a reboot, so use the settings instead.
+Optional headless tuning, done on this mini: Spotlight indexing off (`sudo mdutil -a -i off`), Apple Intelligence off (`RemoveMacAI`), AirPlay Receiver off (`defaults write com.apple.airplay AirPlayReceiverEnabled -bool false`, closing TCP `5000`/`7000`), `WeatherMenu` disabled/booted out, Google Chrome omitted (T3 uses its own `chrome-headless-shell`), and iCloud Photos and Desktop & Documents sync off (System Settings). `launchctl disable` of SIP-protected Apple agents under `/System/Library/LaunchAgents` does not prevent them from loading after a reboot, so prefer System Settings and `defaults` where available.
 
 ## Tailscale
 
@@ -77,7 +107,7 @@ The mini runs the open-source `tailscaled` as a system daemon, not the Tailscale
 - `/usr/local/bin/tailscale` is a symlink to the Homebrew CLI; the agent and `scripts/expose-tailnet.sh` call that path.
 - DNS: `tailscaled` writes `/etc/resolver/*` files ("Added by tailscaled") for the tailnet, split-DNS domains such as `home.arpa`, and MagicDNS reverse zones. Don't hand-edit them.
 - Upgrade: `brew upgrade tailscale && sudo launchctl kickstart -k system/com.tailscale.tailscaled`.
-- Migrating from the app (as done on 2026-12-12): review `tailscale serve status`; remove any `tailscale up` helper agent; `tailscale down`; quit the app and turn off its start at login; delete `/Applications/Tailscale.app`; run `setup-tailscale.sh`; in the console delete the old machine, rename the new one and restore its IP; `sudo launchctl kickstart -k system/com.tailscale.tailscaled` (outbound tailnet traffic stalls after a live IP change); `bin/fleet apply mini`. The app's system extension stays listed in `systemextensionsctl list` but is inert.
+- Migrating from the app (as done on 2026-12-12): review `tailscale serve status`; remove any `tailscale up` helper agent; `tailscale down`; quit the app and turn off its start at login; delete `/Applications/Tailscale.app`; run `setup-tailscale.sh`; in the console delete the old machine, rename the new one and restore its IP; `sudo launchctl kickstart -k system/com.tailscale.tailscaled` (outbound tailnet traffic stalls after a live IP change); `bin/fleet apply mini`. Run `systemextensionsctl gc` (macOS 27+) to purge the orphaned `io.tailscale.ipn.macsys.network-extension` (clears completely on the next reboot).
 
 ## CodeCommit (work repos)
 
@@ -105,4 +135,4 @@ The mini is the only machine with an AWS login: SSO profile `self` in `~/.aws/co
 - Rex config: `~/.config/rex/init.lua` is a symlink to `hosts/mini/rex/init.lua` in the fleet clone. Edit it here, push, `bin/fleet sync mini`, then `ssh macmini "'/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex' config reload"`.
 - macOS restarts for automatic updates; the setup above brings everything back.
 - The mini has no Ethernet, so Wi-Fi is its only link. Don't turn Wi-Fi off remotely: macOS keeps it off across reboots, and the mini comes back offline until someone runs `networksetup -setairportpower en1 on` at the console (this happened on 2026-12-12).
-- T3 Code sometimes comes up listening only on `127.0.0.1:3773` after a reboot (seen when Wi-Fi was off at login), which makes `t3.home.arpa` return 502 while `https://mac-mini.<tailnet>.ts.net` still works. Check with `lsof -nP -iTCP:3773 -sTCP:LISTEN`; quitting and reopening T3 restores the `*:3773` listener.
+- T3 Code sometimes comes up listening only on `127.0.0.1:3773` after a reboot (seen when Wi-Fi was off at login), which makes `t3.home.arpa` return 502 while `https://mac-mini.<tailnet>.ts.net` still works. Check with `lsof -nP -iTCP:3773 -sTCP:LISTEN`; restarting the headless service with `launchctl kickstart -k "gui/$(id -u)/com.t3tools.t3code.service"` restores the `*:3773` listener.

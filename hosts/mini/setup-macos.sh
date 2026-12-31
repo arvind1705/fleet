@@ -17,13 +17,13 @@ sudo pmset -c autorestart 1 sleep 0 womp 1
 # Keep serving until macOS reaches the configured UPS shutdown thresholds.
 sudo pmset -u sleep 0
 
-echo "==> T3 Code at login"
-mkdir -p "$HOME/Library/LaunchAgents"
-install -m 0644 "$DIR/launchd/local.t3code.autostart.plist" "$HOME/Library/LaunchAgents/"
-launchctl bootout "gui/$(id -u)/local.t3code.autostart" 2>/dev/null || true
-launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/local.t3code.autostart.plist" || true
+echo "==> Headless macOS defaults: disable AirPlay Receiver (ports 5000/7000)"
+defaults write com.apple.airplay AirPlayReceiverEnabled -bool false
+defaults -currentHost write com.apple.controlcenter AirplayRecieverEnabled -bool false
 
-echo "==> T3 Code listens on all interfaces (devbox reaches it on the tailnet)"
+echo "==> T3 Code headless config (remove legacy desktop autostart if present)"
+launchctl bootout "gui/$(id -u)/local.t3code.autostart" 2>/dev/null || true
+rm -f "$HOME/Library/LaunchAgents/local.t3code.autostart.plist"
 mkdir -p "$HOME/.t3"
 grep -qx 'T3CODE_LAN=true' "$HOME/.t3/service.env" 2>/dev/null || echo 'T3CODE_LAN=true' >> "$HOME/.t3/service.env"
 

@@ -8,7 +8,7 @@ Caddy on devbox handles the portal and named HTTP services. The portal reads bot
 
 - **`*.home.arpa`**: answered by dnsmasq on devbox, listening only on its tailnet IP (`fleet-dns.service`). It knows only the names generated from `inventory.json`; any other `home.arpa` name gets NXDOMAIN, and Caddy answers unknown host names with 404. It needs one Tailscale admin setting: **DNS → Nameservers → Add nameserver → Custom → `100.109.219.37`, restrict to domain `home.arpa`**. Works at home and away, on any device signed in to Tailscale.
 - **`*.local`**: published on the LAN by Avahi on devbox (`fleet-mdns.service`), for devices without Tailscale such as the TV.
-- The mini's fleet agent binds to loopback. T3 Code Nightly listens on port 3773 on all interfaces (network access enabled, `T3CODE_LAN=true`), so devbox reaches it directly on the tailnet (`tailnet_port_open`). Fleet manages the agent's Tailscale TCP route and the mini's direct HTTPS route.
+- The mini's fleet agent binds to loopback. T3 Code runs headless via `t3 serve` (`com.t3tools.t3code.service`, `T3CODE_LAN=true`) and listens on port 3773 on all interfaces, so devbox reaches it directly on the tailnet (`tailnet_port_open`). Fleet manages the agent's Tailscale TCP route and the mini's direct HTTPS route; `t3 serve` also maintains its own `cloudflared` tunnel for mobile and remote access.
 
 ## LAN reservations
 
