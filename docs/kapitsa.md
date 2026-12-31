@@ -8,7 +8,7 @@
 |---|---|
 | Binary | `kapitsa` 0.2.43 from Homebrew: `/opt/homebrew/bin/kapitsa` |
 | Model | `qwen3.5-4b` (`nace-ai/Qwen3.5-4B-MLX`, about 4.3 GB); loaded into GPU memory on first request |
-| Listen | `0.0.0.0:8000`, API key required; health at `http://127.0.0.1:8000/health`, API at `/v1` |
+| Listen | `0.0.0.0:8025`, API key required; health at `http://127.0.0.1:8025/health`, API at `/v1` |
 | Context | `--context 131072` max per conversation (the agents' contract assumes a 128K window), 4 slots |
 | Idle unload | `--idle-unload 10`: the model leaves GPU memory after 10 idle minutes; the next request reloads it (a few seconds) |
 | Disk cache | `--disk-cache 8G`: SSD prefix-cache cap (recent conversations kept for instant follow-ups) |
@@ -18,7 +18,7 @@
 | Log | `~/Library/Logs/kapitsa-qwen35-4b.log` |
 | Data | `~/.cache/kapitsa` (models and SSD prefix cache) |
 
-The server is not in `inventory.json`, Caddy, Tailscale Serve or Gatus. With `--host 0.0.0.0` it is reachable on port 8000 from the LAN and tailnet, protected by the API key; keep the plist private and never paste its `ProgramArguments` or the log if it contains the key.
+The server is not in `inventory.json`, Caddy, Tailscale Serve or Gatus. With `--host 0.0.0.0` it is reachable on port 8025 from the LAN and tailnet, protected by the API key; keep the plist private and never paste its `ProgramArguments` or the log if it contains the key.
 
 ## Start and stop
 
@@ -40,7 +40,7 @@ kapitsa-status
 
 How they work:
 
-- `kapitsa-start` uses `launchctl bootstrap` if the job is not loaded, then `launchctl kickstart` if `/health` is not answering. It waits up to 30 seconds for `http://127.0.0.1:8000/health`.
+- `kapitsa-start` uses `launchctl bootstrap` if the job is not loaded, then `launchctl kickstart` if `/health` is not answering. It waits up to 30 seconds for `http://127.0.0.1:8025/health`.
 - `kapitsa-stop` runs `launchctl bootout`, which terminates the process and unloads the job, then waits until the health endpoint and job are both gone.
 - macOS may register the LaunchAgent at login, but with `RunAtLoad` off and no `KeepAlive` it stays idle until `kapitsa-start`.
 
@@ -49,10 +49,10 @@ How they work:
 From the Air:
 
 ```sh
-ssh -L 8000:127.0.0.1:8000 macmini
+ssh -L 8025:127.0.0.1:8025 macmini
 ```
 
-Then open <http://127.0.0.1:8000> for the chat page, or point an API client at `http://127.0.0.1:8000/v1` with model `qwen3.5-4b` and the API key from the plist. On the mini, `kapitsa claude` (or `codex`, `opencode`, …) can use the running server.
+Then open <http://127.0.0.1:8025> for the chat page, or point an API client at `http://127.0.0.1:8025/v1` with model `qwen3.5-4b` and the API key from the plist. On the mini, `kapitsa claude` (or `codex`, `opencode`, …) can use the running server.
 
 ## Tuning (tested 2026-12-19 on the mini)
 
@@ -78,7 +78,7 @@ Tested and rejected on a side port with an agent-shaped workload (tool turn, lon
        <string>/opt/homebrew/bin/kapitsa</string><string>serve</string>
        <string>--model</string><string>4b</string>
        <string>--host</string><string>0.0.0.0</string>
-       <string>--port</string><string>8000</string>
+       <string>--port</string><string>8025</string>
        <string>--api-key</string><string>REPLACE_WITH_API_KEY</string>
        <string>--context</string><string>131072</string>
        <string>--disk-cache</string><string>8G</string>

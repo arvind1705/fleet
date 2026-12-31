@@ -1,6 +1,6 @@
 # LFM3 on the mini
 
-Use [LFM3 Metal](https://github.com/Liquid4All/lfm3-metal) for low-latency local development and tests. [Kapitsa](kapitsa.md) remains available on port 8000. Each server has its own key and launch agent. Neither starts at login or appears in the portal, proxy or monitoring inventory.
+Use [LFM3 Metal](https://github.com/Liquid4All/lfm3-metal) for low-latency local development and tests. [Kapitsa](kapitsa.md) remains available on port 8025. Each server has its own key and launch agent. Neither starts at login or appears in the portal, proxy or monitoring inventory.
 
 ## Run from the Air
 
@@ -14,8 +14,8 @@ ssh macmini lfm-stop
 
 ## Connect
 
-- Model `lfm3-1.7b`, base URL `http://127.0.0.1:8001/v1` on the mini. From the Air run `ssh -N -L 8001:127.0.0.1:8001 macmini` and use the same URL.
-- The server listens on `0.0.0.0:8001`. Use loopback, an SSH tunnel or the tailnet to protect the bearer token. Only `GET /health` is public. Clients read the token from the mini's mode-600 `~/.local/share/lfm3-server/api-key`. Never print or commit it.
+- Model `lfm3-1.7b`, base URL `http://127.0.0.1:8026/v1` on the mini. From the Air run `ssh -N -L 8026:127.0.0.1:8026 macmini` and use the same URL.
+- The server listens on `0.0.0.0:8026`. Use loopback, an SSH tunnel or the tailnet to protect the bearer token. Only `GET /health` is public. Clients read the token from the mini's mode-600 `~/.local/share/lfm3-server/api-key`. Never print or commit it.
 - The [adapter](../hosts/mini/lfm/server.py) supports OpenAI-compatible model listing and chat completions, including named function calls and buffered SSE. It runs one generation at a time with 32,768 tokens shared by input and output. Greedy decoding and thinking off are the defaults. Streaming clients receive the completed answer in a chunk.
 - The [worker](../hosts/mini/lfm/worker.cpp) uses LFM3-1.7B Q4_0 and a 15-node DFlash2 draft tree. Use this endpoint for local testing. Verify output quality separately with the intended deployment model.
 

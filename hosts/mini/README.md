@@ -29,11 +29,11 @@ The launchd agent `local.fleet.devbox-watch` runs `hosts/mini/bin/fleet-devbox-w
 
 ## LFM3
 
-Use [LFM3](../../docs/lfm.md) for fast local development and testing. It serves `lfm3-1.7b` on port 8001 with its own API key. Run `lfm-start`, `lfm-status` and `lfm-stop` on the mini. Fleet links these commands during apply. The optional [installer](lfm/setup.sh) builds the server separately.
+Use [LFM3](../../docs/lfm.md) for fast local development and testing. It serves `lfm3-1.7b` on port 8026 with its own API key. Run `lfm-start`, `lfm-status` and `lfm-stop` on the mini. Fleet links these commands during apply. The optional [installer](lfm/setup.sh) builds the server separately.
 
 ## Kapitsa
 
-Kapitsa serves `qwen3.5-4b` on `0.0.0.0:8000` (API key required) only while switched on. It is stopped by default and does not start at boot or login. The full setup is in [docs/kapitsa.md](../../docs/kapitsa.md).
+Kapitsa serves `qwen3.5-4b` on `0.0.0.0:8025` (API key required) only while switched on. It is stopped by default and does not start at boot or login. The full setup is in [docs/kapitsa.md](../../docs/kapitsa.md).
 
 ```sh
 kapitsa-start    # start on demand and wait for /health

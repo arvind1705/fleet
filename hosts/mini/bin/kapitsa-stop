@@ -4,7 +4,7 @@ set -euo pipefail
 
 label="ai.nace.kapitsa.qwen35-4b"
 domain="gui/$(id -u)"
-url="http://127.0.0.1:8000/health"
+url="http://127.0.0.1:8025/health"
 
 if launchctl print "$domain/$label" >/dev/null 2>&1; then
   launchctl bootout "$domain/$label" >/dev/null 2>&1 || true
