@@ -2,7 +2,7 @@
 
 Headless Mac (Apple M-series, 24 GB, SSD) on Wi-Fi at `192.168.0.163` (DHCP reservation; see [Network](../../docs/network.md)) and `100.85.3.99` on the tailnet (`mac-mini`). Real short username `aravind-mac-mini` (home `/Users/aravind-mac-mini`), with the login alias `aravind`.
 
-Runs: T3 Code, Rex, coding agents, and EasyCLIProxyAPI (CLI proxy; listens on all interfaces at 8317, reached as `http://cliproxy.local` / `cliproxy.home.arpa` through the devbox edge). Kapitsa (local LLM server) is installed but **on demand only** — stopped by default and not started at boot or login; see [Kapitsa](#kapitsa) and [docs/kapitsa.md](../../docs/kapitsa.md).
+Runs: T3 Code, Rex, coding agents, and EasyCLIProxyAPI (CLI proxy; listens on all interfaces at 8317, reached as `http://cliproxy.local` / `cliproxy.home.arpa` through the devbox edge). [LFM3](#lfm3) and [Kapitsa](#kapitsa) serve local models on demand. Both stay stopped at boot and login.
 
 ## What starts after a reboot
 
@@ -13,6 +13,7 @@ Runs: T3 Code, Rex, coding agents, and EasyCLIProxyAPI (CLI proxy; listens on al
 | Tailscale | `tailscaled` system daemon (Homebrew build), up before login | `/Library/LaunchDaemons/com.tailscale.tailscaled.plist`, state in `/var/db/tailscale` |
 | Apps at login | OrbStack, Rex, EasyCLIProxyAPI (its own `EasyCLIProxyAPI.plist` agent, `--autostart`) | Each app's "start at login" setting |
 | launchd agents | `local.fleet.agent`, `local.fleet.devbox-watch` and `local.fleet.ups-watch` (`bin/fleet apply mini`), `local.t3code.autostart` (`setup-macos.sh`) | `~/Library/LaunchAgents` |
+| LFM3 (manual) | `local.lfm3.metal` starts only on request and unloads idle weights after 10 minutes | `~/Library/LaunchAgents`, `lfm-start` / `lfm-stop` |
 | Kapitsa (manual) | `ai.nace.kapitsa.qwen35-4b` is installed with `RunAtLoad` off and no `KeepAlive`, so it does **not** start at boot or login | `~/Library/LaunchAgents`, `kapitsa-start` / `kapitsa-stop` |
 | Tailnet ports | 9108 (agent), T3 Code over HTTPS (`https://mac-mini.<tailnet>.ts.net` -> 3773) | `tailscale serve`, persisted by Tailscale |
 | T3 Code for the edge proxy | 3773, reached directly (T3 listens on all interfaces) | `T3CODE_LAN=true` in `~/.t3/service.env` (`setup-macos.sh`) |
@@ -25,6 +26,10 @@ requests get the caller's IP banned, and through the edge every browser shares d
 ## Devbox watchdog
 
 The launchd agent `local.fleet.devbox-watch` runs `hosts/mini/bin/fleet-devbox-watch` every 60 seconds and posts to Discord if devbox is unreachable for 5 checks (5 minutes) and when it recovers. Its webhook lives in `~/.config/fleet/discord-webhook` (mode `600`), copied from devbox's monitoring `.env`; logs go to `~/Library/Logs/fleet-devbox-watch.log`.
+
+## LFM3
+
+Use [LFM3](../../docs/lfm.md) for fast local development and testing. It serves `lfm3-1.7b` on port 8001 with its own API key. Run `lfm-start`, `lfm-status` and `lfm-stop` on the mini. Fleet links these commands during apply. The optional [installer](lfm/setup.sh) builds the server separately.
 
 ## Kapitsa
 
