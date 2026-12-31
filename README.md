@@ -52,6 +52,6 @@ Before deployment, run `bash scripts/validate.sh`, review the diff and commit. P
 | Dashboard and shared styles | [portal](portal) | [Dashboard behavior](docs/telemetry.md#dashboard) |
 | Resource limits, storage and startup | [stacks](stacks/README.md) | [Media](stacks/media-server/README.md), [Langfuse](stacks/langfuse/README.md), [Gatus](stacks/monitoring/README.md) |
 | Host boot, power, watchdogs and access | [hosts](hosts) | [devbox](hosts/devbox/README.md), [mini](hosts/mini/README.md), [Air](hosts/air/README.md) |
-| Operator references and dated measurements | [docs](docs/README.md) | [Rex](docs/rex.md), [Kapitsa](docs/kapitsa.md), [LFM3](docs/lfm.md), [Git and private state](docs/config-in-git.md) |
+| Operator references and dated measurements | [docs](docs/README.md) | [Rex](docs/rex.md), [Kapitsa](docs/kapitsa.md), [MiniCPM](docs/minicpm.md), [Git and private state](docs/config-in-git.md) |
 
 This public repository holds the desired configuration. Generated files and running hosts are deployment outputs. Credentials, media, databases and application state stay private on the hosts. Git alone cannot restore that data.
